@@ -45,9 +45,15 @@ details pre{white-space:pre-wrap;background:#f3f5f9;padding:12px;border-radius:9
 .weak-card b{display:block}.weak-card .bar{height:7px;background:#e4e9f2;border-radius:20px;overflow:hidden;margin-top:7px}.weak-card .bar span{display:block;height:100%;background:#c78b27}
 .anki-option{width:100%;text-align:left;background:#fff}.anki-option:disabled{opacity:1}.anki-option.correct{border-color:#16834a;background:#e9f7ef;color:#145c35}.anki-option.wrong{border-color:#c73535;background:#fff0f0;color:#922626}
 
+
+#quickHome{position:fixed;right:16px;bottom:18px;z-index:9999;width:54px;height:54px;border:0;border-radius:50%;background:var(--blue);color:#fff;box-shadow:0 6px 22px #17203340;display:none;align-items:center;justify-content:center;font-size:25px;font-weight:700}
+#quickHome:focus-visible{outline:3px solid var(--amber);outline-offset:3px}
+#quickHome.visible{display:flex}
+@media(min-width:700px){#quickHome{right:26px;bottom:26px}}
 </style>
 </head>
 <body>
+<button id="quickHome" type="button" aria-label="Volver al inicio" title="Volver al inicio" onclick="quickGoHome()">⌂</button>
 <header><h1>Simulador de exámenes · Lenguajes de marcas</h1><p>RA1 y RA4 por separado · banco ampliado · exámenes aleatorios · repaso adaptativo tipo Anki</p></header>
 <main>
 <section id="home" class="panel">
@@ -71,7 +77,7 @@ details pre{white-space:pre-wrap;background:#f3f5f9;padding:12px;border-radius:9
 
 
 <section id="anki" class="hidden">
- <div class="panel">
+ <div class="panel" id="ankiConfig">
   <div class="topbar"><div><span class="tag">REPETICIÓN ESPACIADA</span><h2>Repaso inteligente · modo Anki</h2><p class="muted small">Los conceptos que fallas vuelven pronto. Los que aciertas varias veces se espacian progresivamente. Los temas débiles reciben más preguntas.</p></div><button onclick="backHome()">Volver</button></div>
   <div class="stats" id="ankiOverview"></div>
   <h3 style="margin-top:20px">Dónde necesitas más repaso</h3><div id="ankiWeak" class="weak-grid"></div>
@@ -94,7 +100,7 @@ details pre{white-space:pre-wrap;background:#f3f5f9;padding:12px;border-radius:9
   <div class="question" id="ankiQuestion"></div>
   <div class="answers" id="ankiOptions"></div>
   <div id="ankiFeedback" aria-live="polite"></div>
-  <div class="row" style="justify-content:space-between;margin-top:16px"><button onclick="endAnki()">Terminar sesión</button><button class="primary" id="ankiNext" onclick="nextAnki()" disabled>Siguiente →</button></div>
+  <div class="row" style="justify-content:space-between;margin-top:16px"><button onclick="endAnki()">Terminar sesión</button><button class="secondary" onclick="quickGoHome()">⌂ Inicio</button><button class="primary" id="ankiNext" onclick="nextAnki()" disabled>Siguiente →</button></div>
  </div>
  <div id="ankiDone" class="panel hidden"></div>
 </section>
@@ -393,7 +399,16 @@ function finishExam(timeout){
  document.getElementById('resultSummary').innerHTML=`<div class="stats"><div class="stat"><span class="muted">Nota</span><b>${score.toFixed(2)}/10</b></div><div class="stat"><span class="muted">Correctas</span><b>${correct}</b></div><div class="stat"><span class="muted">Incorrectas</span><b>${wrong}</b></div><div class="stat"><span class="muted">En blanco</span><b>${blank}</b></div><div class="stat"><span class="muted">Penalización</span><b>−${penalty}</b></div></div><p class="feedback ${score>=8?'good':'bad'}">${score>=8?'¡Buen resultado!':'Sigue practicando: revisa especialmente las preguntas falladas.'} ${timeout?'El tiempo se ha agotado.':'Examen finalizado.'} La nota aplica 1 acierto menos por cada 3 fallos, sin penalizar blancos.</p>`;
  document.getElementById('review').innerHTML=exam.map((q,i)=>{let chosen=answers[i],correctOption=q.opts.find(o=>o.correct),ok=chosen!==null&&q.opts[chosen].correct;return `<div class="review-item"><b>${i+1}. ${esc(q[0])}</b><div class="small">${chosen===null?'<span class="tag">En blanco</span>':ok?'<span class="tag" style="color:#146b3a">Correcta</span>':'<span class="tag" style="color:#a22">Incorrecta</span>'}</div><p class="small">Tu respuesta: ${chosen===null?'Sin responder':esc(q.opts[chosen].text)}<br><b>Respuesta correcta:</b> ${esc(correctOption.text)}</p><div class="answers">${q.opts.map((o,j)=>`<div class="answer" style="${o.correct?'border-color:#16834a;background:#e9f7ef':j===chosen?'border-color:#c73535;background:#fff0f0':''}"><span><b>${String.fromCharCode(65+j)}.</b> ${esc(o.text)} ${o.correct?'✓ Respuesta correcta':j===chosen?'✗ Tu respuesta':' '}</span></div>`).join('')}</div><span class="tag">${esc(q[6])}</span><p class="small muted"><b>Explicación:</b> ${esc(q[7]||('La opción correcta recoge la regla o definición principal de '+q[6]+'.'))}</p></div>`}).join('');
 }
-function backHome(){clearInterval(timerId);['exam','result','statistics','workshop','cheatsheet','anki'].forEach(id=>document.getElementById(id).classList.add('hidden'));document.getElementById('home').classList.remove('hidden')}
+function updateQuickHome(){
+ const home=document.getElementById('home');
+ document.getElementById('quickHome').classList.toggle('visible',home.classList.contains('hidden'));
+}
+function quickGoHome(){
+ if(!document.getElementById('home').classList.contains('hidden'))return;
+ if(!document.getElementById('exam').classList.contains('hidden') && !confirm('¿Salir del examen y volver al inicio? El intento actual no se guardará.'))return;
+ backHome();
+}
+function backHome(){clearInterval(timerId);['exam','result','statistics','workshop','cheatsheet','anki'].forEach(id=>document.getElementById(id).classList.add('hidden'));document.getElementById('home').classList.remove('hidden');document.getElementById('quickHome').classList.remove('visible')}
 function showStats(){
  clearInterval(timerId);['home','exam','result','workshop','cheatsheet','anki'].forEach(id=>document.getElementById(id).classList.add('hidden'));document.getElementById('statistics').classList.remove('hidden');
  const h=JSON.parse(localStorage.getItem('xmlExamHistory')||'[]'),avg=h.length?h.reduce((a,b)=>a+b.score,0)/h.length:0,best=h.length?Math.max(...h.map(x=>x.score)):0;
@@ -466,7 +481,7 @@ function startAnki(){
  const scope=document.getElementById('ankiScope').value,topic=document.getElementById('ankiTopic').value,n=Number(document.getElementById('ankiCount').value),pool=getPool(scope,topic);
  if(!pool.length){alert('No hay preguntas para ese filtro.');return;}
  ankiSet=weightedSample(pool,Math.min(n,pool.length)).map(item=>{const q=item.q,opts=shuffle(q.slice(1,5).map((text,i)=>({text,correct:i===q[5]})));return {...item,opts};});
- ankiIndex=0;ankiCorrect=0;ankiAnsweredCount=0;ankiAnswered=false;document.getElementById('ankiSession').classList.remove('hidden');document.getElementById('ankiDone').classList.add('hidden');renderAnki();
+ ankiIndex=0;ankiCorrect=0;ankiAnsweredCount=0;ankiAnswered=false;document.getElementById('ankiConfig').classList.add('hidden');document.getElementById('ankiSession').classList.remove('hidden');document.getElementById('ankiDone').classList.add('hidden');renderAnki();
 }
 function renderAnki(){
  const item=ankiSet[ankiIndex],q=item.q;ankiAnswered=false;
@@ -483,7 +498,7 @@ function answerAnki(i){
 }
 function nextAnki(){if(!ankiAnswered)return;ankiIndex++;if(ankiIndex>=ankiSet.length){finishAnki();return;}renderAnki();}
 function finishAnki(){
- document.getElementById('ankiSession').classList.add('hidden');const pct=ankiAnsweredCount?Math.round(ankiCorrect/ankiAnsweredCount*100):0;document.getElementById('ankiDone').classList.remove('hidden');document.getElementById('ankiDone').innerHTML=`<h2>Repaso terminado</h2><div class="stats"><div class="stat"><span class="muted">Aciertos</span><b>${ankiCorrect}/${ankiAnsweredCount}</b></div><div class="stat"><span class="muted">Contestadas</span><b>${ankiAnsweredCount}/${ankiSet.length}</b></div><div class="stat"><span class="muted">Porcentaje</span><b>${pct}%</b></div></div><p>${pct>=85?'Buen trabajo. Las tarjetas acertadas se han programado para revisiones más espaciadas.':'Los fallos quedan priorizados para que reaparezcan pronto. Repite la sesión para consolidarlos.'}</p><button class="primary" onclick="startAnki()">Otra sesión inteligente</button> <button onclick="refreshAnkiDashboard();document.getElementById('ankiDone').classList.add('hidden')">Ver estado de repaso</button>`;refreshAnkiDashboard();
+ document.getElementById('ankiSession').classList.add('hidden');document.getElementById('ankiConfig').classList.add('hidden');const pct=ankiAnsweredCount?Math.round(ankiCorrect/ankiAnsweredCount*100):0;document.getElementById('ankiDone').classList.remove('hidden');document.getElementById('ankiDone').innerHTML=`<h2>Repaso terminado</h2><div class="stats"><div class="stat"><span class="muted">Aciertos</span><b>${ankiCorrect}/${ankiAnsweredCount}</b></div><div class="stat"><span class="muted">Contestadas</span><b>${ankiAnsweredCount}/${ankiSet.length}</b></div><div class="stat"><span class="muted">Porcentaje</span><b>${pct}%</b></div></div><p>${pct>=85?'Buen trabajo. Las tarjetas acertadas se han programado para revisiones más espaciadas.':'Los fallos quedan priorizados para que reaparezcan pronto. Repite la sesión para consolidarlos.'}</p><button class="primary" onclick="document.getElementById('ankiDone').classList.add('hidden');document.getElementById('ankiConfig').classList.remove('hidden');refreshAnkiDashboard()">Configurar otro repaso</button> <button onclick="backHome()">⌂ Volver al inicio</button>`;refreshAnkiDashboard();
 }
 function endAnki(){if(confirm('¿Terminar la sesión ahora? Se conservarán las respuestas ya corregidas.'))finishAnki();}
 function exportProgress(){
@@ -547,5 +562,8 @@ function nextWorkshop(){if(!workAnswered)return;workIndex++;if(workIndex>=workSe
 
 function resetStats(){if(confirm('¿Borrar el historial de exámenes y todo el progreso Anki de este navegador? Esta acción no se puede deshacer.')){localStorage.removeItem('xmlExamHistory');localStorage.removeItem('xmlAdaptiveReviewV1');showStats()}}
 window.addEventListener('DOMContentLoaded',()=>{const el=document.getElementById('bankSizeInfo');if(el)el.textContent=`Banco actual: ${BANK.RA1.length} preguntas RA1 y ${BANK.RA4.length} preguntas RA4 (${BANK.RA1.length+BANK.RA4.length} en total).`;});
+
+document.addEventListener('click',()=>setTimeout(updateQuickHome,0));
+document.addEventListener('DOMContentLoaded',updateQuickHome);
 </script>
 </body></html>
