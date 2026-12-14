@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador de exámenes · Lenguajes de marcas</title>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--ink:#172033;--muted:#667085;--line:#e4e8f0;--blue:#2457c5;--blue2:#eaf0ff;--green:#16834a;--red:#c73535;--amber:#9a6400;--shadow:0 10px 30px #18284a12}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+header{background:#15294b;color:#fff;padding:22px max(20px,calc((100% - 1050px)/2));}
+header h1{font-size:clamp(1.25rem,3vw,1.8rem);margin:0 0 4px}header p{margin:0;color:#d4def2}
+main{max-width:1050px;margin:26px auto;padding:0 16px 50px}.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:var(--shadow);margin-bottom:18px}
+h2{margin:0 0 12px;font-size:1.35rem}h3{margin:0 0 8px}.muted{color:var(--muted)}.small{font-size:.9rem}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}.grow{flex:1}
+button,select{font:inherit;border-radius:10px;padding:11px 16px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+button{cursor:pointer;font-weight:650}button.primary{background:var(--blue);border-color:var(--blue);color:#fff}button.secondary{background:var(--blue2);border-color:#d5e0ff;color:#1d469e}button:disabled{opacity:.45;cursor:not-allowed}
+.choice{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:16px 0}
+.choice button{text-align:left;padding:17px;border:2px solid var(--line);background:#fff}.choice button.selected{border-color:var(--blue);background:var(--blue2)}
+.choice strong{display:block;font-size:1.05rem}.choice span{display:block;color:var(--muted);font-size:.88rem;margin-top:4px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.stat{background:#f7f9fc;border:1px solid var(--line);border-radius:12px;padding:12px}.stat b{display:block;font-size:1.55rem}
+.hidden{display:none!important}.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.timer{font-size:1.3rem;font-weight:800;font-variant-numeric:tabular-nums;padding:8px 14px;border-radius:10px;background:#fff0d6;color:#825300}
+.timer.danger{background:#ffe5e5;color:#a21e1e}.progress{height:8px;background:#e9edf5;border-radius:9px;overflow:hidden;margin:12px 0}.progress>div{height:100%;background:var(--blue);width:0}
+.qmeta{color:var(--muted);font-size:.9rem;margin-bottom:8px}.question{font-size:1.13rem;font-weight:700;margin:8px 0 16px}
+.answers{display:grid;gap:10px}.answer{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);padding:12px;border-radius:10px;cursor:pointer}.answer:hover{border-color:#9bb2eb;background:#f8faff}.answer input{margin-top:5px;accent-color:var(--blue);transform:scale(1.1)}
+.navgrid{display:flex;flex-wrap:wrap;gap:7px;margin-top:16px}.navgrid button{padding:7px 10px;min-width:38px;font-size:.88rem}.navgrid button.done{background:#e8f5ed;border-color:#b9e2c8}.navgrid button.current{outline:2px solid var(--blue)}
+.feedback{border-radius:10px;padding:12px;margin:12px 0}.good{background:#e9f7ef;color:#145c35}.bad{background:#fff0f0;color:#922626}
+table{width:100%;border-collapse:collapse;margin-top:10px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}th{background:#f7f9fc}
+.review-item{padding:14px 0;border-bottom:1px solid var(--line)}.review-item:last-child{border:0}.tag{display:inline-block;padding:3px 8px;border-radius:99px;background:#edf1f8;font-size:.78rem;color:#475467}
+@media(max-width:600px){.panel{padding:16px}main{margin-top:14px}.question{font-size:1.03rem}}
+
+details{border:1px solid var(--line);border-radius:12px;padding:13px 15px;margin:12px 0;background:#fff}
+summary{cursor:pointer;font-weight:750}
+details>div,details>p{margin-top:12px}
+.cheat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.cheat-grid>div{background:#f7f9fc;border:1px solid var(--line);border-radius:10px;padding:12px}
+.cheat-grid ul{margin:8px 0 0;padding-left:20px}
+.cheat-grid li{margin:4px 0}
+details pre{white-space:pre-wrap;background:#f3f5f9;padding:12px;border-radius:9px;overflow:auto}
+.table-wrap{overflow-x:auto}
+
+
+.weak-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:9px;margin:10px 0}
+.weak-card{border:1px solid var(--line);border-radius:11px;padding:11px;background:#f8faff}
+.weak-card b{display:block}.weak-card .bar{height:7px;background:#e4e9f2;border-radius:20px;overflow:hidden;margin-top:7px}.weak-card .bar span{display:block;height:100%;background:#c78b27}
+.anki-option{width:100%;text-align:left;background:#fff}.anki-option:disabled{opacity:1}.anki-option.correct{border-color:#16834a;background:#e9f7ef;color:#145c35}.anki-option.wrong{border-color:#c73535;background:#fff0f0;color:#922626}
+
+</style>
+</head>
+<body>
+<header><h1>Simulador de exámenes · Lenguajes de marcas</h1><p>RA1 y RA4 por separado · banco ampliado · exámenes aleatorios · repaso adaptativo tipo Anki</p></header>
+<main>
+<section id="home" class="panel">
+<h2>Configura tu simulacro</h2>
+<p class="muted">Cada intento genera una selección y un orden aleatorios. El simulador reproduce el criterio indicado en Moodle: cada 3 respuestas incorrectas descuentan 1 correcta; las preguntas en blanco no suman ni restan.</p>
+<div class="choice">
+<button id="pickRA1" class="selected" onclick="selectRA('RA1')"><strong>RA1 · Fundamentos y XML</strong><span>Lenguajes de marcas, formatos, XML, Markdown, SVG y MathML.</span></button>
+<button id="pickRA4" onclick="selectRA('RA4')"><strong>RA4 · Validación XML</strong><span>DTD, atributos, entidades, XML Schema (XSD) y restricciones.</span></button>
+</div>
+<p class="small muted" id="bankSizeInfo">Banco de preguntas ampliado.</p>
+<div class="row">
+<label>Preguntas por intento
+<select id="count"><option>10</option><option selected>20</option><option>25</option><option>30</option><option>40</option><option>50</option><option>60</option></select></label>
+<label>Tiempo límite
+<select id="duration"><option value="30">30 minutos</option><option value="40">40 minutos</option><option value="55" selected>55 minutos</option><option value="60">60 minutos</option></select></label>
+</div>
+<p class="small muted">Consejo: empieza con 20 preguntas y 55 minutos. Hay un banco amplio por RA, así que puedes repetir simulacros sin recibir siempre las mismas preguntas.</p>
+<div class="feedback" style="background:#eef4ff;color:#23447c"><b>Repaso adaptativo:</b> los fallos y los temas con menor acierto tendrán más peso en el modo Anki. El progreso se guarda en este navegador; puedes exportarlo para llevarlo a otro dispositivo.</div>
+<div class="row"><button class="primary" onclick="startExam()">Comenzar examen</button><button class="secondary" onclick="showStats()">Ver estadísticas</button><button class="secondary" onclick="openWorkshop()">Práctica extra: detectar y corregir errores</button><button class="secondary" onclick="openAnki()">Repaso inteligente (Anki)</button><button class="secondary" onclick="openCheatSheet()">Chuletario rápido</button><button onclick="resetStats()">Borrar estadísticas</button></div>
+</section>
+
+
+<section id="anki" class="hidden">
+ <div class="panel">
+  <div class="topbar"><div><span class="tag">REPETICIÓN ESPACIADA</span><h2>Repaso inteligente · modo Anki</h2><p class="muted small">Los conceptos que fallas vuelven pronto. Los que aciertas varias veces se espacian progresivamente. Los temas débiles reciben más preguntas.</p></div><button onclick="backHome()">Volver</button></div>
+  <div class="stats" id="ankiOverview"></div>
+  <h3 style="margin-top:20px">Dónde necesitas más repaso</h3><div id="ankiWeak" class="weak-grid"></div>
+  <div class="row" style="margin-top:18px">
+   <label>Ámbito <select id="ankiScope" onchange="refreshAnkiTopics()"><option value="ALL">RA1 + RA4</option><option value="RA1">Solo RA1</option><option value="RA4">Solo RA4</option></select></label>
+   <label>Tema <select id="ankiTopic"><option value="ALL">Todos los temas</option></select></label>
+   <label>Preguntas <select id="ankiCount"><option>10</option><option selected>20</option><option>30</option><option>40</option><option>50</option></select></label>
+   <button class="primary" onclick="startAnki()">Empezar repaso</button>
+  </div>
+  <div class="small muted" style="margin-top:12px">Criterio de repetición: un fallo deja la tarjeta pendiente para la siguiente sesión. Los aciertos programan revisiones a 1, 2, 4, 7, 14 y 30 días según la racha. Si borras los datos del navegador, perderás el progreso salvo que exportes una copia.</div>
+  <div class="row" style="margin-top:16px">
+   <button class="secondary" onclick="exportProgress()">Exportar progreso</button>
+   <button onclick="document.getElementById('importProgressFile').click()">Importar progreso</button>
+   <input id="importProgressFile" type="file" accept="application/json,.json" class="hidden" onchange="importProgress(this.files[0]);this.value=''">
+  </div>
+ </div>
+ <div id="ankiSession" class="panel hidden">
+  <div class="topbar"><div><span class="tag" id="ankiTag">RA1 · XML</span><b id="ankiCounter">1/20</b></div><b id="ankiSessionScore">Aciertos: 0</b></div>
+  <div class="progress"><div id="ankiProgress"></div></div>
+  <div class="question" id="ankiQuestion"></div>
+  <div class="answers" id="ankiOptions"></div>
+  <div id="ankiFeedback" aria-live="polite"></div>
+  <div class="row" style="justify-content:space-between;margin-top:16px"><button onclick="endAnki()">Terminar sesión</button><button class="primary" id="ankiNext" onclick="nextAnki()" disabled>Siguiente →</button></div>
+ </div>
+ <div id="ankiDone" class="panel hidden"></div>
+</section>
+
+<section id="exam" class="hidden">
+<div class="panel">
+<div class="topbar"><div><span class="tag" id="examTag">RA1</span> <b id="examTitle">Examen</b><div class="qmeta" id="counter"></div></div><div class="timer" id="timer">55:00</div></div>
+<div class="progress"><div id="progressBar"></div></div>
+<div id="questionArea"></div>
+<div class="row" style="justify-content:space-between;margin-top:18px"><button onclick="move(-1)" id="prevBtn">← Anterior</button><div class="row"><button class="secondary" onclick="move(1)" id="nextBtn">Siguiente →</button><button class="primary" onclick="confirmFinish()">Finalizar examen</button></div></div>
+<div class="navgrid" id="navgrid"></div>
+<p class="small muted">Puedes cambiar de pregunta con los botones numerados. Las respuestas se guardan automáticamente durante el intento.</p>
+</div>
+</section>
+
+<section id="result" class="hidden panel">
+<h2>Resultado del examen</h2><div id="resultSummary"></div>
+<div class="row" style="margin-top:16px"><button class="primary" onclick="backHome()">Volver a selección</button><button class="secondary" onclick="showStats()">Ver estadísticas</button></div>
+<h3 style="margin-top:22px">Corrección pregunta por pregunta</h3><p class="small muted">Todas las preguntas son tipo test de una única respuesta correcta. En la revisión se muestran las cuatro opciones y se señalan la respuesta correcta y la que seleccionaste.</p><div id="review"></div>
+</section>
+
+
+<section id="workshop" class="hidden">
+<div class="panel">
+ <div class="topbar"><div><span class="tag">MODO PRÁCTICA</span><h2>Detecta, identifica y corrige</h2><p class="muted small">Ejercicios específicos de sintaxis y vocabulario. En cada pregunta tendrás que localizar el error, elegir la corrección o identificar el elemento adecuado. Recibirás explicación inmediata.</p></div><button onclick="backHome()">Volver</button></div>
+ <div class="row">
+  <label>Bloque
+   <select id="workTopic">
+    <option value="ALL">Todos los lenguajes</option><option value="XML">XML</option><option value="DTD">DTD</option><option value="XSD">XML Schema (XSD)</option><option value="MathML">MathML</option><option value="SVG">SVG</option><option value="Markdown">Markdown</option>
+   </select>
+  </label>
+  <label>Preguntas
+   <select id="workCount"><option>10</option><option selected>15</option><option>20</option><option>25</option></select>
+  </label>
+  <button class="primary" onclick="startWorkshop()">Empezar práctica</button>
+ </div>
+</div>
+<div id="workArea" class="panel hidden">
+ <div class="topbar"><div><span class="tag" id="workTag">XML</span><b id="workCounter">1/15</b></div><b id="workPoints">Aciertos: 0</b></div>
+ <div class="progress"><div id="workProgress"></div></div>
+ <h3 id="workPrompt"></h3>
+ <pre id="workCode" style="white-space:pre-wrap;background:#f3f5f9;padding:14px;border-radius:10px;overflow:auto"></pre>
+ <div id="workOptions" class="answers"></div>
+ <div id="workFeedback" aria-live="polite"></div>
+ <div class="row" style="justify-content:flex-end;margin-top:16px"><button class="primary" id="workNext" onclick="nextWorkshop()" disabled>Siguiente →</button></div>
+</div>
+<div id="workDone" class="panel hidden"></div>
+</section>
+
+
+<section id="cheatsheet" class="hidden">
+<div class="panel">
+ <div class="topbar"><div><span class="tag">REPASO EXPRESS</span><h2>Chuletario de lenguajes de marcas</h2><p class="muted small">Resumen para consultar antes del simulacro. Pulsa cada apartado para desplegarlo.</p></div><button onclick="backHome()">Volver</button></div>
+
+ <details open>
+  <summary>XML · reglas que no puedes romper</summary>
+  <div class="cheat-grid">
+   <div><b>Bien formado</b><ul><li>Un único elemento raíz.</li><li>Toda etiqueta abierta se cierra.</li><li>Anidamiento correcto: última en abrir, primera en cerrar.</li><li>Distingue mayúsculas: <code>Nom</code> ≠ <code>nom</code>.</li><li>Atributos entre comillas.</li><li>Los nombres no llevan espacios.</li></ul></div>
+   <div><b>Conceptos clave</b><ul><li><b>Elemento:</b> apertura + contenido + cierre.</li><li><b>Atributo:</b> información en la etiqueta de apertura.</li><li><b>Raíz:</b> elemento que contiene todo el documento.</li><li><b>Bien formado:</b> respeta sintaxis XML.</li><li><b>Válido:</b> además cumple su DTD o XSD.</li></ul></div>
+  </div>
+  <pre>&lt;persona id="23"&gt;
+  &lt;nom&gt;Aina&lt;/nom&gt;
+  &lt;edat&gt;27&lt;/edat&gt;
+&lt;/persona&gt;</pre>
+ </details>
+
+ <details>
+  <summary>DTD · símbolos, elementos y atributos</summary>
+  <div class="cheat-grid">
+   <div><b>Modelo de contenido</b><ul><li><code>,</code> secuencia: A y después B.</li><li><code>|</code> alternativa: A o B.</li><li><code>?</code> cero o una vez.</li><li><code>*</code> cero o muchas veces.</li><li><code>+</code> una o muchas veces.</li><li><code>#PCDATA</code> texto analizado.</li><li><code>EMPTY</code> elemento vacío.</li><li><code>ANY</code> cualquier contenido permitido por DTD.</li></ul></div>
+   <div><b>Atributos</b><ul><li><code>CDATA</code>: texto.</li><li><code>ID</code>: identificador único.</li><li><code>IDREF</code>: referencia a un ID existente.</li><li><code>IDREFS</code>: varias referencias.</li><li><code>#REQUIRED</code>: obligatorio.</li><li><code>#IMPLIED</code>: opcional, sin valor por defecto.</li><li><code>"valor"</code>: valor por defecto.</li><li><code>#FIXED "valor"</code>: valor fijo.</li></ul></div>
+  </div>
+  <pre>&lt;!ELEMENT persona (nom, cognom, telefon?)&gt;
+&lt;!ATTLIST persona id ID #REQUIRED&gt;
+&lt;!ATTLIST persona nota CDATA #IMPLIED&gt;</pre>
+  <p class="small muted">Recuerda: coma = orden; barra vertical = elección. ID identifica, IDREF apunta.</p>
+ </details>
+
+ <details>
+  <summary>XML Schema (XSD) · estructura y restricciones</summary>
+  <div class="cheat-grid">
+   <div><b>Elementos y tipos</b><ul><li><code>xs:schema</code>: raíz del esquema.</li><li><code>xs:element</code>: declara un elemento.</li><li><code>xs:complexType</code>: hijos y/o atributos.</li><li><code>xs:simpleType</code>: valor simple restringido.</li><li><code>xs:sequence</code>: orden obligatorio.</li><li><code>xs:choice</code>: una alternativa.</li><li><code>xs:all</code>: cualquier orden (normalmente una vez).</li><li><code>xs:attribute</code>: declara atributo.</li></ul></div>
+   <div><b>Tipos y ocurrencias</b><ul><li><code>xs:string</code>: texto.</li><li><code>xs:integer</code>: entero.</li><li><code>xs:decimal</code>: decimal.</li><li><code>xs:boolean</code>: booleano.</li><li><code>xs:date</code>: fecha.</li><li><code>minOccurs="0"</code>: opcional.</li><li><code>maxOccurs="unbounded"</code>: sin máximo fijado.</li><li>Por defecto minOccurs=maxOccurs=1.</li><li><code>use="required"</code>: atributo obligatorio.</li></ul></div>
+  </div>
+  <div class="table-wrap"><table><thead><tr><th>Facet</th><th>Qué limita</th></tr></thead><tbody>
+   <tr><td>minInclusive / maxInclusive</td><td>Límite incluido.</td></tr><tr><td>minExclusive / maxExclusive</td><td>Límite excluido.</td></tr><tr><td>minLength / maxLength</td><td>Longitud mínima / máxima.</td></tr><tr><td>length</td><td>Longitud exacta.</td></tr><tr><td>pattern</td><td>Patrón de caracteres.</td></tr><tr><td>enumeration</td><td>Lista cerrada de valores.</td></tr><tr><td>fractionDigits / totalDigits</td><td>Dígitos decimales / dígitos totales.</td></tr>
+  </tbody></table></div>
+  <pre>&lt;xs:restriction base="xs:integer"&gt;
+  &lt;xs:minInclusive value="0"/&gt;
+  &lt;xs:maxInclusive value="120"/&gt;
+&lt;/xs:restriction&gt;</pre>
+  <p class="small muted">DTD no está escrito en XML y tiene tipos limitados. XSD sí está escrito en XML y permite tipos y restricciones más precisos.</p>
+ </details>
+
+ <details>
+  <summary>MathML · ¿qué etiqueta representa cada cosa?</summary>
+  <div class="table-wrap"><table><thead><tr><th>Etiqueta</th><th>Función</th><th>Ejemplo</th></tr></thead><tbody>
+   <tr><td><code>math</code></td><td>Contenedor de la expresión.</td><td>Fórmula completa</td></tr>
+   <tr><td><code>mi</code></td><td>Identificador o variable.</td><td>x, y, a</td></tr>
+   <tr><td><code>mn</code></td><td>Número.</td><td>2, 15, 3.5</td></tr>
+   <tr><td><code>mo</code></td><td>Operador.</td><td>+, −, =, ×</td></tr>
+   <tr><td><code>mrow</code></td><td>Agrupa subexpresiones.</td><td>Grupo</td></tr>
+   <tr><td><code>mfrac</code></td><td>Fracción: numerador y denominador.</td><td>½</td></tr>
+   <tr><td><code>msup</code></td><td>Superíndice.</td><td>x²</td></tr>
+   <tr><td><code>msub</code></td><td>Subíndice.</td><td>a₁</td></tr>
+   <tr><td><code>msqrt</code></td><td>Raíz cuadrada.</td><td>√x</td></tr>
+   <tr><td><code>munderover</code></td><td>Límites inferior y superior.</td><td>Sumatorios</td></tr>
+  </tbody></table></div>
+  <p class="small muted"><b>Truco:</b> mi = identificador, mn = número, mo = operador.</p>
+ </details>
+
+ <details>
+  <summary>SVG · formas, atributos y path</summary>
+  <div class="table-wrap"><table><thead><tr><th>Elemento</th><th>Qué dibuja</th><th>Atributos clave</th></tr></thead><tbody>
+   <tr><td><code>rect</code></td><td>Rectángulo</td><td>x, y, width, height</td></tr>
+   <tr><td><code>circle</code></td><td>Círculo</td><td>cx, cy, r</td></tr>
+   <tr><td><code>ellipse</code></td><td>Elipse</td><td>cx, cy, rx, ry</td></tr>
+   <tr><td><code>line</code></td><td>Línea</td><td>x1, y1, x2, y2</td></tr>
+   <tr><td><code>polyline</code></td><td>Línea por puntos</td><td>points</td></tr>
+   <tr><td><code>polygon</code></td><td>Polígono cerrado</td><td>points</td></tr>
+   <tr><td><code>path</code></td><td>Trayectoria libre</td><td>d</td></tr>
+  </tbody></table></div>
+  <div class="cheat-grid"><div><b>Atributos visuales</b><ul><li><code>fill</code>: relleno.</li><li><code>stroke</code>: contorno.</li><li><code>stroke-width</code>: grosor del contorno.</li><li><code>viewBox</code>: sistema de coordenadas/área visible.</li></ul></div>
+   <div><b>Comandos de path</b><ul><li><code>M</code>: mover sin dibujar.</li><li><code>L</code>: línea.</li><li><code>C</code>: curva Bézier cúbica.</li><li><code>Z</code>: cerrar trayectoria.</li></ul></div></div>
+  <p class="small muted">Coordenadas: x crece hacia la derecha; y crece hacia abajo desde la esquina superior izquierda.</p>
+ </details>
+
+ <details>
+  <summary>Markdown · sintaxis que debes reconocer</summary>
+  <div class="cheat-grid">
+   <div><pre># Título H1
+## Título H2
+**Negrita**
+*Cursiva*
+- Lista no ordenada
+1. Lista ordenada</pre></div>
+   <div><pre>[Enlace](https://ejemplo.com)
+`código en línea`
+```java
+System.out.println("Hola");
+```
+---
+| Columna | Dato |
+|---|---|
+| XML | Datos |</pre></div>
+  </div>
+  <p class="small muted">Markdown usa marcas ligeras para dar formato a texto. No es un vocabulario XML.</p>
+ </details>
+ <p class="small muted">Chuleta basada en tus materiales de repaso de clase. Úsala para repasar; durante el simulacro, intenta resolver sin consultarla.</p>
+</div>
+</section>
+
+<section id="statistics" class="hidden">
+<div class="panel"><div class="topbar"><h2>Estadísticas de estudio</h2><button onclick="backHome()">Volver</button></div>
+<div class="stats" id="statCards"></div>
+<h3 style="margin-top:22px">Resultados por RA</h3><div id="byRA"></div><h3 style="margin-top:22px">Rendimiento por tema</h3><div id="topicStats"></div><p class="small muted">El rendimiento por tema y la repetición espaciada se calculan con las respuestas realizadas desde que se añadió este sistema.</p><div class="row"><button class="secondary" onclick="openAnki()">Abrir repaso inteligente</button></div>
+<h3 style="margin-top:22px">Historial de intentos</h3><div id="history"></div>
+<p class="small muted">Las estadísticas se guardan en este navegador mediante localStorage. No se envían a ningún servidor.</p>
+</div>
+</section>
+</main>
+<script>
+const BANK = {
+RA1: [
+["¿Qué caracteriza principalmente a un lenguaje de marcas?","Añade marcas para describir estructura, significado o presentación del contenido","Solo almacena instrucciones ejecutables","Convierte siempre texto en binario","Define exclusivamente estilos visuales",0,"Fundamentos"],
+["¿Qué diferencia a un documento XML de un archivo de texto cualquiera?","XML incorpora marcas con estructura jerárquica y reglas sintácticas","Todo archivo de texto es XML","XML solo contiene texto sin etiquetas","XML no puede abrirse con un editor de texto",0,"XML"],
+["¿Qué significa que XML sea extensible?","Permite definir etiquetas propias según la información que se quiere representar","Permite ejecutar código Java dentro de las etiquetas","Tiene un conjunto cerrado de etiquetas obligatorias","Cambia automáticamente el contenido a HTML",0,"XML"],
+["¿Cuál es la función principal de HTML según los apuntes?","Publicar y representar información en la web","Definir cualquier vocabulario de datos","Validar tipos decimales","Dibujar gráficos vectoriales",0,"Fundamentos"],
+["¿Cuál es la secuencia histórica correcta?","GML → SGML → HTML / XML","XML → GML → HTML → SGML","HTML → XML → GML → SGML","SGML → GML → XML → HTML",0,"Fundamentos"],
+["¿Qué es un elemento XML?","La unidad formada por etiqueta inicial, contenido y etiqueta final","Solo el nombre de la etiqueta","Únicamente el texto entre etiquetas","Un atributo con su valor",0,"XML"],
+["¿Qué condición debe cumplir un XML bien formado?","Tener un único elemento raíz","Tener obligatoriamente un DTD externo","Utilizar solo etiquetas en mayúsculas","Incluir siempre un atributo id",0,"XML"],
+["¿Qué significa que XML distingue mayúsculas y minúsculas?","<Nom> y <nom> son nombres diferentes","Las etiquetas deben escribirse en mayúsculas","Los atributos no pueden contener letras minúsculas","El contenido textual es siempre sensible al idioma",0,"XML"],
+["¿Cuál de estos fragmentos está correctamente anidado?","<a><b>Texto</b></a>","<a><b>Texto</a></b>","<a><b>Texto</a>","<a><b>Texto</b>",0,"XML"],
+["¿Cómo se escribe correctamente un elemento vacío?","<foto/>","<foto>","</foto>","<foto><foto/>",0,"XML"],
+["¿Dónde se escribe un atributo XML?","Dentro de la etiqueta de apertura","Después de la etiqueta de cierre","Fuera del elemento raíz","Siempre como elemento hijo",0,"XML"],
+["¿Cómo deben escribirse los valores de atributos XML?","Entre comillas","Entre paréntesis","Sin delimitadores","Entre corchetes",0,"XML"],
+["¿Qué entidad representa el carácter < en XML?","&lt;","&gt;","&amp;","&quot;",0,"XML"],
+["¿Para qué sirve una sección CDATA?","Para incluir texto que no se interpreta como marcado XML normal","Para declarar el elemento raíz","Para validar un documento con XSD","Para definir atributos obligatorios",0,"XML"],
+["¿Cuál es la secuencia de cierre de una sección CDATA?","]]>","<![CDATA[","]]","</CDATA>",0,"XML"],
+["En la declaración XML, ¿qué atributo es obligatorio si se incluye la declaración?","version","encoding","standalone","doctype",0,"XML"],
+["¿Qué afirmación sobre UTF-8 es correcta?","Utiliza una codificación de longitud variable","Utiliza siempre 8 bits por carácter","Solo representa 128 caracteres","Es idéntico a UTF-32",0,"Fundamentos"],
+["¿Cuántos bits tiene un byte?","8","7","16","32",0,"Fundamentos"],
+["¿Cuántas combinaciones distintas permite un patrón de 8 bits?","256","128","64","512",0,"Fundamentos"],
+["¿Qué describe mejor ASCII clásico?","Una codificación de 7 bits con 128 valores","Una codificación de 16 bits","Una codificación variable de Unicode","Un lenguaje de marcas",0,"Fundamentos"],
+["¿Qué es Markdown?","Una sintaxis ligera para dar formato a texto plano","Un esquema para validar XML","Un lenguaje de programación compilado","Un formato binario de imágenes",0,"Markdown"],
+["En Markdown, ¿qué símbolo se utiliza normalmente para un encabezado de nivel 1?","#","*","-","|",0,"Markdown"],
+["¿Cómo se escribe un enlace en Markdown?","[texto](URL)","<a URL>texto","(texto)[URL]","{texto:URL}",0,"Markdown"],
+["¿Qué es SVG?","Un vocabulario basado en XML para describir gráficos vectoriales","Un formato exclusivo de imágenes de píxeles","Un lenguaje para validar atributos XML","Un sistema de codificación de caracteres",0,"SVG"],
+["En SVG, ¿qué atributo define el color de relleno?","fill","stroke","viewBox","points",0,"SVG"],
+["En SVG, ¿qué elemento dibuja un círculo?","<circle>","<ellipse>","<rect>","<line>",0,"SVG"],
+["En SVG, ¿qué representan cx y cy en un círculo?","Las coordenadas de su centro","El ancho y el alto","Los radios horizontal y vertical","Los puntos de inicio y final",0,"SVG"],
+["¿Qué diferencia hay entre <polygon> y <polyline>?","polygon representa un polígono cerrado; polyline una línea formada por puntos","polyline siempre es cerrado y polygon siempre abierto","Ambos solo dibujan círculos","polygon define una curva Bézier",0,"SVG"],
+["En el atributo d de SVG path, ¿qué hace M?","Mueve el punto actual sin dibujar una línea","Dibuja una línea hasta un punto","Cierra la trayectoria","Dibuja una curva cúbica",0,"SVG"],
+["¿Qué significa la orden Z o z en SVG path?","Cierra la trayectoria","Cambia el color","Mueve el origen del lienzo","Dibuja un círculo",0,"SVG"],
+["¿Qué es MathML?","Un vocabulario basado en XML para representar expresiones matemáticas","Un lenguaje para dibujar gráficos vectoriales","Una alternativa a Markdown","Un formato de hoja de cálculo",0,"MathML"],
+["¿Qué elemento MathML representa una fracción?","<mfrac>","<msup>","<mi>","<msqrt>",0,"MathML"],
+["En MathML, ¿qué representa <mi>?","Un identificador o variable","Un número","Un operador","Una fracción",0,"MathML"],
+["¿Qué representa <mn> en MathML?","Un número","Una variable","Un operador","Una raíz",0,"MathML"],
+["¿Qué elemento representa un superíndice en MathML?","<msup>","<msub>","<mfrac>","<mrow>",0,"MathML"],
+["¿Qué relación existe entre XML, SVG y MathML?","SVG y MathML son vocabularios basados en XML","XML es una variante de SVG","MathML sustituye a XML","SVG es un formato binario sin estructura",0,"Relaciones"]
+],
+RA4: [
+["¿Qué diferencia hay entre un XML bien formado y uno válido?","Bien formado cumple sintaxis XML; válido además cumple un DTD o XSD asociado","Son exactamente lo mismo","Válido solo significa que se puede abrir en un navegador","Bien formado requiere siempre XSD",0,"Validación"],
+["¿Para qué sirve una DTD?","Define los elementos, su estructura y los atributos permitidos","Define estilos visuales CSS","Convierte XML en JSON","Ejecuta consultas sobre bases de datos",0,"DTD"],
+["¿Qué significa DTD?","Document Type Definition","Data Text Document","Document Transfer Data","Defined Type Document",0,"DTD"],
+["¿Dónde se coloca la declaración DOCTYPE?","Después de la declaración XML y antes del elemento raíz","Dentro del elemento raíz","Al final del documento","Después del cierre del elemento raíz",0,"DTD"],
+["¿Qué indica SYSTEM en un DOCTYPE externo?","Una ubicación del recurso DTD","Un identificador público formal","Que el documento no necesita validación","Que el DTD es interno",0,"DTD"],
+["¿Qué indica PUBLIC en un DOCTYPE?","Un identificador público formal y una ubicación del recurso","Una ruta local obligatoria","Que todos los elementos son públicos","Que el documento es válido automáticamente",0,"DTD"],
+["¿Qué significa <!ELEMENT br EMPTY>?","El elemento br no puede contener texto ni elementos hijos","br debe contener texto","br puede contener cualquier contenido","br debe aparecer una o más veces",0,"DTD"],
+["¿Qué significa #PCDATA en una DTD?","Contenido textual analizado por el parser XML","Cualquier elemento hijo","Un atributo obligatorio","Una entidad externa",0,"DTD"],
+["En un modelo de contenido DTD, ¿qué significa la coma?","Secuencia: los elementos aparecen en el orden indicado","Alternativa entre elementos","Cero o más repeticiones","Contenido vacío",0,"DTD"],
+["En un modelo de contenido DTD, ¿qué significa |?","Elección entre alternativas","Secuencia obligatoria","Una o más repeticiones","Un atributo fijo",0,"DTD"],
+["En DTD, ¿qué significa el cuantificador ?","Cero o una vez","Cero o más veces","Una o más veces","Exactamente dos veces",0,"DTD"],
+["En DTD, ¿qué significa el cuantificador *?","Cero o más veces","Una o más veces","Cero o una vez","Exactamente una vez",0,"DTD"],
+["En DTD, ¿qué significa el cuantificador +?","Una o más veces","Cero o más veces","Cero o una vez","Ninguna vez",0,"DTD"],
+["¿Qué expresa <!ELEMENT llibre (titol, autor)>?","Un libro contiene primero titol y después autor","Un libro contiene titol o autor indistintamente","Un libro puede no tener título","Un libro contiene cualquier elemento",0,"DTD"],
+["¿Qué permite (#PCDATA | b | i)*?","Texto y elementos b o i en contenido mixto, en cualquier combinación","Solo b seguido de i","Un único texto obligatorio","Un elemento b o i, pero nunca texto",0,"DTD"],
+["¿Para qué sirve ATTLIST?","Para declarar los atributos permitidos de un elemento","Para declarar elementos raíz","Para importar un XSD","Para crear entidades de parámetro",0,"DTD"],
+["¿Qué significa #REQUIRED?","El atributo debe aparecer obligatoriamente","El atributo es opcional","Se asigna un valor predeterminado","El atributo debe tener un valor fijo",0,"DTD"],
+["¿Qué significa #IMPLIED?","El atributo es opcional y no tiene valor predeterminado","El atributo es obligatorio","El atributo siempre vale una cadena vacía","El atributo no puede aparecer",0,"DTD"],
+["¿Qué significa un valor entre comillas en una declaración ATTLIST?","Es el valor predeterminado del atributo","El atributo es obligatorio","El atributo queda prohibido","El valor debe coincidir con un ID",0,"DTD"],
+["¿Qué significa #FIXED \"si\"?","El atributo puede omitirse, pero si aparece debe tener ese valor","El atributo puede tomar cualquier valor","El atributo es siempre obligatorio","El valor se genera automáticamente",0,"DTD"],
+["¿Qué diferencia hay entre ID e IDREF?","ID identifica de forma única; IDREF referencia un ID existente","IDREF crea un identificador único e ID lo referencia","Ambos son valores de texto sin restricciones","ID permite duplicados y IDREF no",0,"DTD"],
+["¿Qué permite IDREFS?","Varias referencias a ID separadas por espacios","Un único ID obligatorio","Una lista de elementos XML hijos","Una enumeración de valores",0,"DTD"],
+["¿Para qué sirven las entidades generales internas?","Para reutilizar contenido declarado mediante una referencia &nombre;","Para declarar el orden de los elementos","Para definir tipos decimales","Para sustituir al elemento raíz",0,"DTD"],
+["¿Cómo se reconoce una entidad de parámetro?","Su nombre se declara con % y se referencia con %nombre; dentro del DTD","Se referencia siempre con &nombre; en el XML","Empieza por xs:","Se declara dentro de ATTLIST",0,"DTD"],
+["¿Para qué sirve NOTATION en DTD?","Para identificar formatos de datos externos o aplicaciones auxiliares","Para declarar texto XML normal","Para indicar el orden de elementos","Para limitar la longitud de una cadena",0,"DTD"],
+["¿Cuál es una limitación de DTD frente a XSD?","No ofrece un sistema rico de tipos de datos","Está escrito en XML","No puede definir elementos","No permite declarar atributos",0,"DTD"],
+["¿Qué caracteriza a XML Schema (XSD)?","Está escrito en XML y permite definir tipos de datos y restricciones","Es un lenguaje binario independiente de XML","Solo permite declarar atributos","No puede validar documentos XML",0,"XSD"],
+["¿Cuál es el elemento raíz habitual de un esquema XSD?","<xs:schema>","<xs:document>","<schemaXML>","<xsd:root>",0,"XSD"],
+["¿Qué espacio de nombres identifica los elementos de XML Schema?","http://www.w3.org/2001/XMLSchema","http://www.w3.org/XML/1998/namespace","http://www.w3.org/2000/svg","http://www.w3.org/1999/xhtml",0,"XSD"],
+["¿Qué representa normalmente un elemento simple en XSD?","Un valor sin elementos hijos ni atributos","Un elemento con varios hijos y atributos","Un documento XML completo","Un elemento con contenido mixto obligatorio",0,"XSD"],
+["¿Cuál es un tipo de dato incorporado de XSD?","xs:decimal","xs:paragraph","xs:elementOnly","xs:attributeList",0,"XSD"],
+["¿Para qué sirve xs:complexType?","Para definir elementos que pueden contener hijos o atributos","Para definir exclusivamente números enteros","Para declarar un comentario XML","Para crear una DTD externa",0,"XSD"],
+["¿Qué indica xs:sequence?","Los elementos hijos deben aparecer en el orden declarado","Se elige solo uno de los hijos","Los hijos pueden aparecer en cualquier orden sin restricciones","El elemento no puede tener hijos",0,"XSD"],
+["¿Qué indica xs:choice?","Se permite escoger una de las alternativas declaradas","Todos los hijos son obligatorios","Los hijos aparecen en cualquier orden","El elemento solo contiene texto",0,"XSD"],
+["¿Qué indica xs:all?","Los hijos pueden aparecer en cualquier orden, normalmente una vez cada uno","Los hijos deben seguir el orden declarado","Solo se permite un hijo alternativo","Todos los hijos se repiten ilimitadamente",0,"XSD"],
+["¿Qué valores tienen minOccurs y maxOccurs por defecto?","1 y 1","0 y 1","0 y unbounded","1 y unbounded",0,"XSD"],
+["¿Qué significa minOccurs=\"0\"?","El elemento es opcional","El elemento es obligatorio","El elemento debe repetirse al menos dos veces","El elemento queda prohibido",0,"XSD"],
+["¿Qué significa maxOccurs=\"unbounded\"?","Puede aparecer sin un máximo fijado","Debe aparecer exactamente una vez","No puede aparecer","Puede aparecer como máximo una vez",0,"XSD"],
+["¿Dónde se declara normalmente un atributo en XSD?","Dentro de un tipo complejo mediante xs:attribute","Fuera de xs:schema","Dentro de xs:sequence como texto","Mediante <!ATTLIST>",0,"XSD"],
+["¿Qué indica use=\"required\" en un atributo XSD?","Que el atributo es obligatorio","Que el atributo es opcional","Que el atributo está prohibido","Que tiene un valor predeterminado",0,"XSD"],
+["¿Qué hace xs:restriction?","Restringe un tipo base mediante facetas","Permite importar una DTD","Define una secuencia de elementos","Declara un atributo XML",0,"XSD"],
+["¿Qué facet usarías para establecer un límite inferior que incluye el valor?","minInclusive","minExclusive","minLength","pattern",0,"XSD"],
+["¿Qué diferencia hay entre minInclusive y minExclusive?","Inclusive admite el límite; exclusive lo excluye","Exclusive admite el límite; inclusive lo excluye","Ambos excluyen siempre el límite","Ambos solo controlan longitud",0,"XSD"],
+["¿Qué facet limita una cadena a una longitud exacta?","length","pattern","enumeration","fractionDigits",0,"XSD"],
+["¿Qué facet permite definir un patrón de caracteres?","pattern","totalDigits","maxInclusive","whiteSpace",0,"XSD"],
+["¿Qué facet establece una lista cerrada de valores permitidos?","enumeration","minLength","fractionDigits","maxExclusive",0,"XSD"],
+["¿Qué significa el patrón [0-9]{5}?","Exactamente cinco dígitos","Entre cero y cinco dígitos","Cinco letras o números","Un número de cinco cifras con signo obligatorio",0,"XSD"],
+["¿Qué controla fractionDigits?","El número máximo de dígitos decimales","El número total de dígitos","La longitud mínima de texto","El límite inferior de un número",0,"XSD"],
+["¿Qué controla totalDigits?","El número total de dígitos","Solo los decimales","El número de elementos hijos","La cantidad de atributos",0,"XSD"],
+["¿Qué indica mixed=\"true\" en un complexType?","Permite mezclar texto normal con elementos hijos","Prohíbe el texto","Convierte todos los hijos en atributos","Permite cualquier tipo de dato sin restricciones",0,"XSD"],
+["¿Para qué sirve xs:simpleContent?","Para un contenido textual simple que puede ampliarse, por ejemplo, con atributos","Para permitir solo elementos hijos","Para crear un elemento vacío","Para definir un grupo de atributos",0,"XSD"],
+["¿Qué agrupa xs:group?","Elementos reutilizables","Atributos reutilizables","Entidades externas","Tipos primitivos",0,"XSD"],
+["¿Qué agrupa xs:attributeGroup?","Atributos reutilizables","Elementos reutilizables","Valores enumerados","Documentos XML",0,"XSD"],
+["¿Cuál es la diferencia fundamental entre DTD y XSD?","DTD usa un lenguaje propio; XSD está escrito en XML y ofrece tipos de datos más ricos","DTD está escrito en XML y XSD no","Solo XSD permite declarar elementos","DTD valida valores decimales mejor que XSD",0,"Comparación"]
+]
+};
+
+// Banco ampliado: ejercicios adicionales basados en los repasos de clase.
+BANK.RA1.push(...[["¿Qué aporta un lenguaje de marcas frente a un texto plano sin estructura?", "Permite identificar partes y relaciones mediante marcas", "Convierte automáticamente el texto en un programa", "Obliga a almacenar los datos en formato binario", "Impide que otros programas interpreten el contenido", 0, "Fundamentos", "Las marcas añaden estructura o significado reconocible al contenido; el texto plano sin marcas no expresa por sí solo esa estructura."], ["¿Qué describe mejor SGML?", "Un metalenguaje para definir lenguajes de marcado", "Un lenguaje exclusivo para crear páginas web", "Un formato de imagen vectorial", "Un sistema de codificación de caracteres", 0, "Fundamentos", "SGML sirve para definir vocabularios y reglas de marcado; HTML y XML se relacionan históricamente con él."], ["¿Qué permite que XML sea independiente de un vocabulario concreto?", "Que cada aplicación puede definir nombres de elementos adecuados a sus datos", "Que todos los documentos deben usar las mismas etiquetas", "Que XML elimina la necesidad de etiquetas", "Que el navegador inventa las etiquetas que faltan", 0, "XML", "XML no fija un conjunto universal de etiquetas para todos los dominios. El vocabulario se diseña según la información."], ["¿Cuál es la diferencia más importante entre HTML y XML en el enfoque de los apuntes?", "HTML representa contenido web y XML describe datos estructurados con vocabularios propios", "HTML define tipos decimales y XML solo estilos", "XML solo sirve para crear páginas web", "HTML permite etiquetas propias y XML tiene etiquetas cerradas", 0, "Fundamentos", "HTML se orienta a representar contenido web; XML permite describir e intercambiar datos estructurados."], ["¿Qué entidad predefinida debe utilizarse para representar el símbolo > como texto en XML?", "&gt;", "&lt;", "&amp;", "&quot;", 0, "XML", "&gt; representa el carácter mayor que. &lt; representa menor que y &amp; representa ampersand."], ["¿Qué entidad predefinida representa una comilla doble dentro del valor de un atributo delimitado por comillas dobles?", "&quot;", "&apos;", "&gt;", "&lt;", 0, "XML", "&quot; representa la comilla doble y evita que se confunda con el delimitador del atributo."], ["¿Qué sintaxis se utiliza para escribir un comentario XML?", "<!-- comentario -->", "// comentario", "/* comentario */", "<comment>comentario</comment>", 0, "XML", "Los comentarios XML comienzan con <!-- y terminan con -->."], ["¿Qué afirmación sobre los comentarios XML es correcta?", "No forman parte del contenido de datos del elemento", "Se utilizan para declarar atributos obligatorios", "Sustituyen al elemento raíz", "Deben escribirse dentro de cada etiqueta de apertura", 0, "XML", "Los comentarios son anotaciones del documento y no son elementos de datos del árbol XML."], ["¿Cuál de estos nombres de elemento no respeta las reglas básicas de nombres XML?", "<nom persona>", "<nom_persona>", "<persona2>", "<persona-nova>", 0, "XML", "Un nombre de elemento no puede contener espacios. Los guiones y guiones bajos sí pueden formar parte del nombre."], ["¿Qué fragmento contiene un nombre de elemento que empieza de forma incorrecta?", "<2persona>Aina</2persona>", "<persona2>Aina</persona2>", "<persona_nova>Aina</persona_nova>", "<persona-nova>Aina</persona-nova>", 0, "XML", "Un nombre XML no puede comenzar por un dígito. Los otros ejemplos empiezan por una letra."], ["¿Qué diferencia hay entre un atributo y un elemento hijo?", "El atributo se declara en la etiqueta de apertura; el elemento hijo aparece dentro del contenido", "El atributo siempre contiene otros elementos", "El elemento hijo se escribe después del cierre de la raíz", "No existe ninguna diferencia sintáctica", 0, "XML", "En <llibre idioma=\"ca\"><titol>...</titol></llibre>, idioma es atributo y titol es elemento hijo."], ["¿Cuál es el orden habitual de una declaración XML?", "Versión y, si se indica, codificación", "Codificación y después versión obligatoriamente", "DOCTYPE y después versión", "Elemento raíz y después versión", 0, "XML", "La declaración empieza con <?xml y suele indicar version antes de encoding, por ejemplo version=\"1.0\" encoding=\"UTF-8\"."], ["¿Con qué delimitador termina una instrucción de declaración XML?", "?>", "--> ", "]]> ", "/> ", 0, "XML", "La declaración XML es una instrucción de procesamiento y termina con ?>."], ["¿Qué expresa el atributo encoding en la declaración XML?", "La codificación de caracteres utilizada por el documento", "El número de elementos raíz", "El vocabulario de etiquetas permitido", "La versión del lenguaje HTML", 0, "XML", "encoding identifica cómo se representan los caracteres, por ejemplo UTF-8."], ["¿Qué dos formas pueden representar un elemento vacío?", "<foto/> y <foto></foto>", "<foto> y </foto/>", "</foto> y <foto/>", "<foto></foto/> y <foto>", 0, "XML", "Un elemento vacío puede escribirse con cierre abreviado o con etiqueta inicial y final consecutivas."], ["¿Qué delimitadores rodean el contenido de una sección CDATA?", "<![CDATA[ y ]]>", "<!-- y -->", "<?xml y ?>", "<!DOCTYPE y >", 0, "XML", "CDATA comienza con <![CDATA[ y finaliza con ]]>; el texto interior no se interpreta como marcado normal."], ["¿Qué sucede con los caracteres < y & escritos literalmente dentro de una sección CDATA?", "Se tratan como texto y no como marcado XML normal", "Se convierten automáticamente en etiquetas", "Provocan siempre un error de sintaxis", "Se interpretan como referencias a entidades", 0, "XML", "El propósito de CDATA es evitar que el parser trate el contenido como marcado o referencias normales."], ["¿Qué combinación contiene únicamente entidades predefinidas de XML?", "&lt;, &gt;, &amp;, &quot; y &apos;", "&left;, &right;, &and;, &quote; y &apos;", "&lt;, &gt;, &tab;, &space; y &apos;", "&less;, &greater;, &amp;, &double; y &single;", 0, "XML", "XML define cinco entidades predefinidas: lt, gt, amp, quot y apos."], ["En Markdown, ¿cómo se representa normalmente la cursiva?", "*texto*", "**texto**", "## texto", "`texto`", 0, "Markdown", "Un asterisco a cada lado suele marcar cursiva; dos asteriscos marcan negrita."], ["¿Qué sintaxis crea una lista ordenada en Markdown?", "1. Primer paso", "- Primer paso", "# Primer paso", "| Primer paso |", 0, "Markdown", "Los elementos de una lista ordenada se introducen normalmente con un número seguido de punto."], ["¿Qué sintaxis crea un separador horizontal en Markdown según los apuntes?", "---", "***texto***", "###", "```", 0, "Markdown", "Tres guiones consecutivos crean un separador horizontal."], ["¿Cómo se delimita un bloque de código en Markdown?", "Con tres comillas invertidas al inicio y al final", "Con dos asteriscos a cada lado", "Con corchetes y paréntesis", "Con una almohadilla en cada línea", 0, "Markdown", "Los bloques de código se delimitan con triple backtick; se puede añadir el lenguaje después del delimitador inicial."], ["En una tabla Markdown, ¿qué función tienen las barras verticales?", "Separan las columnas", "Indican el inicio de un encabezado", "Marcan texto en cursiva", "Cierran un bloque de código", 0, "Markdown", "Cada barra vertical separa celdas o columnas; la fila de guiones separa la cabecera del cuerpo."], ["¿Qué indica normalmente la fila |---|---| en una tabla Markdown?", "Separa la fila de encabezados del contenido", "Crea dos enlaces", "Indica que la tabla tiene dos filas vacías", "Convierte la tabla en código", 0, "Markdown", "La fila con guiones actúa como separador entre cabecera y cuerpo de la tabla."], ["¿Qué ventaja principal tiene un gráfico SVG frente a una imagen rasterizada al ampliarlo?", "Puede escalarse sin perder nitidez geométrica", "Siempre ocupa menos bytes", "Solo utiliza colores planos", "No contiene coordenadas", 0, "SVG", "SVG describe geometría vectorial; no depende de una cuadrícula fija de píxeles como una imagen rasterizada."], ["En SVG, ¿qué atributos indican el tamaño del lienzo?", "width y height", "cx y cy", "x1 y y1", "rx y ry", 0, "SVG", "width y height definen el tamaño del lienzo SVG."], ["En el sistema de coordenadas SVG, ¿hacia dónde aumenta normalmente el valor de y?", "Hacia abajo", "Hacia arriba", "Hacia la izquierda", "No existe eje y", 0, "SVG", "El origen suele estar en la esquina superior izquierda; x aumenta hacia la derecha e y hacia abajo."], ["¿Qué atributos necesita principalmente un elemento line de SVG para definir sus extremos?", "x1, y1, x2 y y2", "cx, cy y r", "x, y, width y height", "rx y ry", 0, "SVG", "line define el punto inicial y final mediante las coordenadas x1, y1, x2 e y2."], ["¿Qué comando de path SVG dibuja una línea hasta una coordenada?", "L", "M", "C", "Z", 0, "SVG", "L (lineto) dibuja una línea. M mueve el punto actual, C dibuja una curva cúbica y Z cierra."], ["¿Qué comando de path SVG representa una curva Bézier cúbica?", "C", "M", "L", "Z", 0, "SVG", "C (curveto) utiliza puntos de control y un punto final para crear una curva Bézier cúbica."], ["¿Qué atributo de SVG permite indicar una secuencia de coordenadas para polyline o polygon?", "points", "d", "viewBox", "stroke-width", 0, "SVG", "points contiene las coordenadas de los vértices para polyline y polygon."], ["¿Qué atributo de SVG controla el grosor del contorno?", "stroke-width", "fill", "viewBox", "points", 0, "SVG", "stroke-width controla la anchura del trazo; stroke el color del contorno y fill el relleno."], ["¿Qué describe viewBox en un elemento SVG?", "El sistema de coordenadas interno y la región visible", "El color de fondo", "El grosor de todos los contornos", "La cantidad de polígonos", 0, "SVG", "viewBox define el rectángulo del sistema de coordenadas que se representa dentro del lienzo."], ["En MathML, ¿qué elemento se utiliza para agrupar varias partes de una expresión?", "mrow", "mi", "mn", "mo", 0, "MathML", "mrow agrupa elementos para construir una expresión compuesta."], ["¿Qué elemento MathML representa un subíndice?", "msub", "msup", "mfrac", "msqrt", 0, "MathML", "msub coloca un subíndice; msup se utiliza para superíndices."], ["¿Qué elemento MathML permite colocar contenido inferior y superior alrededor de una expresión, como en una suma con límites?", "munderover", "mrow", "mfrac", "mi", 0, "MathML", "munderover representa una expresión con un elemento debajo y otro encima, como límites de sumatorios."], ["¿Qué elemento MathML representa un operador como +, − o =?", "mo", "mi", "mn", "mtext", 0, "MathML", "mo representa operadores; mi identificadores y mn valores numéricos."], ["En MathML, ¿qué representa el primer hijo de mfrac?", "El numerador", "El denominador", "El operador de división", "El resultado decimal", 0, "MathML", "mfrac contiene primero el numerador y después el denominador."], ["¿Qué elemento MathML representa una raíz cuadrada de una expresión?", "msqrt", "msup", "msub", "mfrac", 0, "MathML", "msqrt engloba la expresión que queda bajo la raíz cuadrada."], ["¿Qué significa que MathML y SVG sean vocabularios XML?", "Utilizan la sintaxis estructural de XML para representar matemáticas y gráficos", "Son extensiones de archivo de una DTD", "No necesitan etiquetas ni atributos", "Solo pueden contener números", 0, "Relaciones", "MathML y SVG son vocabularios basados en XML, con elementos y atributos propios."]]);
+BANK.RA4.push(...[["¿Qué parte de un DOCTYPE contiene una DTD interna?", "El subconjunto entre corchetes [ y ]", "El atributo encoding", "El contenido del elemento raíz", "La etiqueta de cierre del documento", 0, "DTD", "Las declaraciones de una DTD interna se escriben dentro del subconjunto interno delimitado por corchetes en DOCTYPE."], ["¿Qué ventaja tiene una DTD externa?", "Permite compartir las mismas reglas entre varios documentos", "Hace que el XML deje de necesitar elemento raíz", "Permite definir directamente tipos decimales", "Sustituye todas las etiquetas XML por atributos", 0, "DTD", "Separar las declaraciones permite reutilizarlas desde diferentes documentos XML."], ["¿Qué parte de esta declaración identifica el archivo externo de la DTD?", "SYSTEM \"estructura.dtd\"", "#PCDATA", "EMPTY", "ATTLIST", 0, "DTD", "SYSTEM introduce un identificador de sistema, normalmente una ubicación del recurso DTD."], ["Si el elemento raíz del XML se llama biblioteca, ¿qué nombre debe aparecer como raíz en DOCTYPE?", "biblioteca", "document", "schema", "DOCTYPE", 0, "DTD", "El nombre indicado en DOCTYPE debe corresponder al elemento raíz del documento XML."], ["¿Qué significa <!ELEMENT nota ANY>?", "El elemento puede contener cualquier contenido permitido por ese modelo", "El elemento debe estar vacío", "El elemento solo contiene texto", "El elemento debe aparecer exactamente una vez", 0, "DTD", "ANY permite cualquier contenido en ese elemento, a diferencia de EMPTY o #PCDATA."], ["¿Qué significa <!ELEMENT imatge EMPTY>?", "El elemento no puede tener contenido textual ni elementos hijos", "El elemento debe contener una imagen binaria", "El elemento debe contener al menos un hijo", "El elemento puede contener cualquier texto", 0, "DTD", "EMPTY declara un elemento vacío, sin contenido ni elementos hijos."], ["¿Qué expresa el modelo DTD (nom, cognom, telefon?)?", "nom y cognom son obligatorios en ese orden; telefon es opcional al final", "Se elige uno de los tres elementos", "telefon es obligatorio y los otros opcionales", "Los tres pueden aparecer en cualquier orden", 0, "DTD", "La coma marca secuencia y ? permite cero o una aparición del elemento telefon."], ["¿Qué expresa el modelo DTD (capitol+)?", "Debe aparecer uno o más elementos capitol", "Puede aparecer cero o un capitol", "Debe aparecer exactamente un capitol", "Puede aparecer cualquier elemento", 0, "DTD", "+ significa una o más apariciones; al menos una es obligatoria."], ["¿Qué expresa el modelo DTD (capitol*)?", "Puede aparecer cero o más elementos capitol", "Debe aparecer uno o más capítulos", "Debe aparecer exactamente un capítulo", "Solo puede aparecer texto", 0, "DTD", "* permite cero, una o múltiples apariciones del elemento."], ["¿Qué expresa el modelo DTD (telefon | email)?", "Debe aparecer telefon o email como alternativa", "Deben aparecer ambos y en ese orden", "No puede aparecer ninguno", "Puede aparecer cualquier número de ambos", 0, "DTD", "La barra vertical indica una alternativa entre los elementos declarados."], ["¿Qué expresa el modelo DTD (a, (b | c))?", "Primero aparece a y después se elige b o c", "Aparece b y después a o c", "Se elige entre la secuencia a-b y el elemento c", "Pueden aparecer a, b y c en cualquier orden", 0, "DTD", "La coma exige primero a; el grupo entre paréntesis con | permite escoger b o c después."], ["¿Qué función cumplen los paréntesis en un modelo de contenido DTD?", "Agrupan elementos para aplicarles operadores o definir alternativas", "Indican el valor de un atributo", "Abren una entidad general", "Sustituyen a la etiqueta raíz", 0, "DTD", "Los paréntesis permiten agrupar partículas del modelo de contenido, por ejemplo para aplicar un cuantificador al grupo."], ["¿Qué tipo de atributo DTD permite texto de caracteres sin una enumeración cerrada?", "CDATA", "ID", "IDREF", "NOTATION", 0, "DTD", "CDATA es un tipo de atributo de texto de caracteres."], ["¿Qué requisito tiene un atributo declarado como ID en DTD?", "Su valor debe identificar de forma única un elemento en el documento", "Debe contener una referencia a varios elementos", "Debe ser siempre una fecha", "Puede repetirse libremente", 0, "DTD", "ID identifica unívocamente un elemento; no debe duplicarse en el mismo documento."], ["¿Qué comprueba una referencia declarada como IDREF?", "Que su valor apunta a un ID declarado en el documento", "Que el valor contiene únicamente números", "Que el atributo aparece siempre dos veces", "Que el elemento referido es la raíz", 0, "DTD", "IDREF debe coincidir con el valor de algún atributo ID existente."], ["¿Qué diferencia hay entre IDREF e IDREFS?", "IDREF referencia un ID y IDREFS permite varias referencias separadas por espacios", "IDREFS identifica un único elemento y IDREF varios", "Ambos son tipos para números decimales", "IDREFS solo admite valores fijos", 0, "DTD", "IDREF representa una referencia; IDREFS permite una lista de referencias."], ["¿Qué tipo de atributo DTD está pensado para uno o varios tokens XML separados por espacios?", "NMTOKENS", "CDATA", "ID", "NOTATION", 0, "DTD", "NMTOKENS permite una lista de tokens; NMTOKEN permite un único token."], ["¿Qué significa #FIXED \"si\" en ATTLIST?", "El atributo puede omitirse, pero si aparece debe tener el valor si", "El atributo es obligatorio y puede tener cualquier valor", "El atributo es opcional sin ninguna restricción", "El atributo recibe un valor aleatorio", 0, "DTD", "#FIXED establece un valor fijo: la omisión es posible, pero cualquier valor explícito debe coincidir."], ["¿Qué significa declarar un atributo con el valor predeterminado \"EUR\" en ATTLIST?", "Si el atributo se omite, se considera que tiene el valor EUR", "El atributo queda prohibido", "El documento debe escribir siempre EUR de forma explícita", "El atributo se convierte en un elemento", 0, "DTD", "Un valor predeterminado se aplica cuando el atributo no aparece en el XML."], ["¿Qué diferencia hay entre #IMPLIED y un valor predeterminado en DTD?", "#IMPLIED hace el atributo opcional sin asignarle un valor por defecto", "#IMPLIED obliga a escribir un valor fijo", "Un valor predeterminado hace obligatorio el atributo", "No existe ninguna diferencia", 0, "DTD", "#IMPLIED significa opcional sin valor predeterminado; una cadena entre comillas define un valor por defecto."], ["¿Cómo se referencia una entidad general declarada en una DTD desde el contenido XML?", "&nombre;", "%nombre;", "#nombre", "<nombre/> ", 0, "DTD", "Las entidades generales se invocan como referencias con ampersand y punto y coma."], ["¿Dónde se utiliza normalmente una entidad de parámetro DTD?", "Dentro de las declaraciones de la propia DTD", "Como texto visible del documento XML mediante &nombre;", "Como atributo XSD use", "Dentro de un comentario XML", 0, "DTD", "Las entidades de parámetro reutilizan fragmentos de declaraciones DTD y se referencian con %."], ["¿Qué diferencia esencial hay entre una entidad general y una entidad de parámetro?", "La general se usa en el documento; la de parámetro se usa en la DTD", "La general solo puede contener números; la de parámetro fechas", "La general se declara en XSD; la de parámetro en SVG", "No tienen diferencias de uso", 0, "DTD", "Las entidades generales aparecen como referencias de contenido; las de parámetro sirven para reutilizar declaraciones en la DTD."], ["¿Qué identifica una NOTATION en DTD?", "El formato de ciertos datos externos que no son XML", "El orden de los elementos hijos", "Un valor entero obligatorio", "La codificación UTF-8 del documento", 0, "DTD", "NOTATION permite identificar formatos de datos externos o aplicaciones auxiliares, por ejemplo JPEG."], ["¿Por qué DTD no ofrece el mismo control tipado que XSD?", "Porque su sistema de tipos de datos es limitado y no tipa valores como decimal o date del mismo modo", "Porque DTD no puede declarar elementos", "Porque DTD está escrito en XML Schema", "Porque DTD no permite atributos", 0, "DTD", "DTD describe muy bien estructura y atributos, pero tiene un sistema de tipos mucho más limitado que XSD."], ["¿Qué sintaxis utiliza XSD para declarar el espacio de nombres del propio esquema?", "xmlns:xs=\"http://www.w3.org/2001/XMLSchema\"", "xmlns:xs=\"http://www.w3.org/2000/svg\"", "xmlns:xsi=\"http://www.w3.org/1999/xhtml\"", "xmlns:dtd=\"http://www.w3.org/XML/1998/namespace\"", 0, "XSD", "El prefijo xs suele vincularse al espacio de nombres oficial de XML Schema."], ["¿Qué atributo se utiliza en un documento XML para señalar la ubicación del XSD asociado, en el ejemplo de clase?", "xsi:schemaLocation", "xs:schema", "xs:complexType", "DOCTYPE SYSTEM", 0, "XSD", "xsi:schemaLocation se escribe en la instancia XML y relaciona un espacio de nombres con la ubicación del esquema."], ["¿Qué tipo XSD es adecuado para un valor como 2026-12-14?", "xs:date", "xs:boolean", "xs:decimal", "xs:positiveInteger", 0, "XSD", "xs:date representa valores de fecha; decimal representa números con decimales y boolean valores lógicos."], ["¿Qué tipo XSD permite un valor lógico verdadero o falso?", "xs:boolean", "xs:date", "xs:string", "xs:decimal", 0, "XSD", "xs:boolean es el tipo lógico de XML Schema."], ["¿Qué tipo XSD corresponde a una cantidad entera estrictamente positiva?", "xs:positiveInteger", "xs:string", "xs:date", "xs:boolean", 0, "XSD", "xs:positiveInteger restringe el valor a enteros positivos."], ["¿Cuál de estos elementos XSD define un elemento de datos?", "xs:element", "xs:attributeGroup", "xs:restriction", "xs:annotation", 0, "XSD", "xs:element declara elementos que aparecerán en los documentos XML validados."], ["¿Qué elemento XSD permite declarar un tipo simple con nombre para reutilizarlo?", "xs:simpleType", "xs:complexType", "xs:sequence", "xs:attribute", 0, "XSD", "xs:simpleType define un tipo simple reutilizable, normalmente mediante una restricción de un tipo base."], ["¿Qué elemento XSD se utiliza para definir un tipo que contiene otros elementos o atributos?", "xs:complexType", "xs:simpleType", "xs:enumeration", "xs:pattern", 0, "XSD", "Un tipo complejo puede contener elementos hijos, atributos o combinaciones de contenido."], ["¿Qué opción representa un elemento simple en XSD?", "Un elemento con un valor como xs:integer y sin hijos ni atributos", "Un elemento con varios elementos hijos y atributos", "Un grupo de elementos alternativos", "Un elemento con texto y nodos hijos mezclados", 0, "XSD", "Un elemento simple contiene un valor y no tiene elementos hijos ni atributos."], ["¿Qué opción representa un elemento complejo en XSD?", "Un elemento que contiene elementos hijos o atributos", "Un valor textual aislado sin atributos", "Una cadena limitada por pattern", "Un comentario del esquema", 0, "XSD", "Los tipos complejos modelan estructuras con hijos, atributos o ambos."], ["¿Qué facet usarías para limitar una cadena a un mínimo de 3 y un máximo de 12 caracteres?", "minLength y maxLength", "minInclusive y maxInclusive", "fractionDigits y totalDigits", "pattern y enumeration obligatoriamente", 0, "XSD", "minLength y maxLength restringen la longitud mínima y máxima de una cadena."], ["¿Qué facet permite exigir que un valor sea estrictamente mayor que 10?", "minExclusive con value=\"10\"", "minInclusive con value=\"10\"", "maxExclusive con value=\"10\"", "length con value=\"10\"", 0, "XSD", "minExclusive excluye el límite: el valor debe ser superior a 10, no igual."], ["¿Qué facet permite establecer un límite superior que sí admite el valor 100?", "maxInclusive con value=\"100\"", "maxExclusive con value=\"100\"", "minExclusive con value=\"100\"", "maxLength con value=\"100\"", 0, "XSD", "maxInclusive incluye el límite superior, por lo que 100 está permitido."], ["¿Qué restricción permite que un campo estado solo admita los valores activo, pausado o cerrado?", "Tres facetas xs:enumeration", "Una faceta xs:minLength", "Una faceta xs:fractionDigits", "Un xs:maxOccurs", 0, "XSD", "Cada xs:enumeration declara uno de los valores permitidos de la lista cerrada."], ["¿Qué patrón XSD exige exactamente nueve dígitos?", "[0-9]{9}", "[0-9]{1,9}", "[A-Z]{9}", "[0-9]+", 0, "XSD", "{9} fija exactamente nueve repeticiones de un dígito; + permite una o más cantidades sin fijar nueve."], ["¿Qué significa fractionDigits value=\"2\" en un tipo decimal?", "Permite como máximo dos dígitos en la parte fraccionaria", "Permite exactamente dos dígitos en total", "Permite un máximo de dos elementos hijos", "Obliga a tener dos cifras antes de la coma decimal", 0, "XSD", "fractionDigits limita el número de dígitos decimales, no el total de dígitos del valor."], ["¿Qué significa totalDigits value=\"5\"?", "El valor puede tener como máximo cinco dígitos en total", "El valor debe tener cinco decimales", "La cadena debe tener cinco caracteres", "El elemento debe aparecer cinco veces", 0, "XSD", "totalDigits limita el número total de dígitos del valor numérico."], ["¿Qué valor de whiteSpace elimina espacios iniciales y finales y reduce secuencias de espacios?", "collapse", "preserve", "replace", "trim-only", 0, "XSD", "collapse normaliza los espacios: elimina los extremos y reduce secuencias internas a un espacio."], ["¿Qué hace xs:sequence dentro de un complexType?", "Exige que los elementos hijos aparezcan en el orden declarado", "Permite escoger exactamente uno de varios hijos", "Permite cualquier orden sin definir hijos", "Declara atributos del elemento", 0, "XSD", "sequence establece el orden de los elementos hijos."], ["Un contacto debe contener teléfono o correo, pero basta con uno de ellos. ¿Qué indicador XSD encaja?", "xs:choice", "xs:sequence", "xs:all", "xs:attributeGroup", 0, "XSD", "choice permite escoger una alternativa entre las declaradas."], ["¿Qué modelo XSD se utiliza cuando los hijos pueden aparecer en cualquier orden, normalmente una vez cada uno?", "xs:all", "xs:sequence", "xs:choice", "xs:restriction", 0, "XSD", "all permite que los elementos hijos aparezcan en cualquier orden, con restricciones de ocurrencia propias."], ["¿Qué combinación permite que un elemento aparezca al menos dos veces y como máximo cinco?", "minOccurs=\"2\" maxOccurs=\"5\"", "minOccurs=\"0\" maxOccurs=\"1\"", "minOccurs=\"5\" maxOccurs=\"2\"", "minOccurs=\"1\" maxOccurs=\"unbounded\"", 0, "XSD", "minOccurs fija el mínimo y maxOccurs el máximo; dos y cinco expresan el intervalo solicitado."], ["¿Qué combinación permite cero o más apariciones de un elemento?", "minOccurs=\"0\" maxOccurs=\"unbounded\"", "minOccurs=\"1\" maxOccurs=\"1\"", "minOccurs=\"1\" maxOccurs=\"unbounded\"", "minOccurs=\"0\" maxOccurs=\"0\"", 0, "XSD", "minOccurs 0 permite que no aparezca y maxOccurs unbounded no fija un máximo."], ["¿Qué valor de use hace obligatorio un atributo XSD?", "required", "optional", "prohibited", "unbounded", 0, "XSD", "use=required obliga a que el atributo esté presente."], ["¿Qué significa use=\"optional\" en una declaración de atributo XSD?", "El atributo puede aparecer o no", "El atributo debe aparecer exactamente dos veces", "El atributo queda prohibido", "El atributo solo admite una cadena vacía", 0, "XSD", "optional permite omitir el atributo; es la opción habitual por defecto."], ["¿Dónde debe declararse normalmente xs:attribute en el ejemplo de tipo complejo de clase?", "Dentro de xs:complexType, al mismo nivel que el modelo de contenido", "Dentro del contenido textual de xs:element", "Fuera del elemento xs:schema", "Dentro de xs:restriction de una DTD", 0, "XSD", "El atributo se declara como hijo del tipo complejo, separado de sequence/choice/all."], ["Dentro de xs:simpleContent, ¿qué elemento permite ampliar un tipo base para añadir atributos?", "xs:extension", "xs:restriction", "xs:sequence", "xs:choice", 0, "XSD", "xs:extension amplía el tipo base y permite añadir atributos al contenido simple."], ["¿Qué diferencia hay entre simpleContent y mixed=\"true\"?", "simpleContent mantiene un valor simple y puede añadir atributos; mixed permite texto junto a elementos hijos", "Ambos significan que solo hay elementos hijos", "mixed añade atributos a un texto simple y simpleContent mezcla nodos", "simpleContent elimina el contenido de texto", 0, "XSD", "Son situaciones distintas: texto simple con atributos frente a texto mezclado con elementos hijos."], ["¿Qué declara xs:attributeGroup?", "Un conjunto reutilizable de declaraciones de atributos", "Un conjunto reutilizable de elementos hijos", "Una lista de valores enumerados", "Un grupo de documentos XML", 0, "XSD", "attributeGroup permite agrupar y reutilizar atributos en tipos complejos."], ["¿Qué declara xs:group?", "Un conjunto reutilizable de elementos", "Un conjunto reutilizable de atributos exclusivamente", "Un valor decimal restringido", "Una entidad general DTD", 0, "XSD", "xs:group agrupa elementos para reutilizar modelos de contenido."], ["¿Cuál es una ventaja de XSD frente a DTD al validar datos?", "Puede comprobar tipos como integer, decimal, boolean y date y aplicar facetas", "No necesita estar escrito en XML", "No permite validar la estructura de elementos", "Solo comprueba que las etiquetas estén cerradas", 0, "Comparación", "XSD ofrece tipos de datos y restricciones de valores además de validar estructura."]]);
+
+let selectedRA="RA1", exam=[], answers=[], current=0, remaining=0, timerId=null, startedAt=0, finished=false;
+function selectRA(ra){selectedRA=ra;document.getElementById('pickRA1').classList.toggle('selected',ra==='RA1');document.getElementById('pickRA4').classList.toggle('selected',ra==='RA4')}
+function shuffle(a){let x=[...a];for(let i=x.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]]}return x}
+function startExam(){
+ const n=Number(document.getElementById('count').value), mins=Number(document.getElementById('duration').value);
+ exam=shuffle(BANK[selectedRA]).slice(0,Math.min(n,BANK[selectedRA].length)).map(q=>{let opts=shuffle(q.slice(1,5).map((v,i)=>({text:v,correct:i===q[5]})));return {...q,opts}});
+ answers=Array(exam.length).fill(null);current=0;remaining=mins*60;startedAt=Date.now();finished=false;
+ document.getElementById('home').classList.add('hidden');document.getElementById('statistics').classList.add('hidden');document.getElementById('result').classList.add('hidden');document.getElementById('exam').classList.remove('hidden');
+ document.getElementById('examTag').textContent=selectedRA;document.getElementById('examTitle').textContent=selectedRA==='RA1'?'Fundamentos y XML':'Validación XML: DTD y XSD';
+ renderQuestion();updateTimer();clearInterval(timerId);timerId=setInterval(()=>{remaining--;updateTimer();if(remaining<=0)finishExam(true)},1000);
+}
+function updateTimer(){let m=Math.floor(remaining/60),s=remaining%60;let el=document.getElementById('timer');el.textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');el.classList.toggle('danger',remaining<=300)}
+function renderQuestion(){
+ const q=exam[current];document.getElementById('counter').textContent=`Pregunta ${current+1} de ${exam.length} · ${q[6]}`;
+ document.getElementById('progressBar').style.width=((current+1)/exam.length*100)+'%';
+ document.getElementById('questionArea').innerHTML=`<div class="question">${esc(q[0])}</div><div class="answers">${q.opts.map((o,i)=>`<label class="answer"><input type="radio" name="answer" value="${i}" ${answers[current]===i?'checked':''} onchange="saveAnswer(${i})"><span><b>${String.fromCharCode(65+i)}.</b> ${esc(o.text)}</span></label>`).join('')}</div>`;
+ document.getElementById('prevBtn').disabled=current===0;document.getElementById('nextBtn').disabled=current===exam.length-1;
+ document.getElementById('navgrid').innerHTML=exam.map((_,i)=>`<button class="${i===current?'current':''} ${answers[i]!==null?'done':''}" onclick="goTo(${i})">${i+1}</button>`).join('');
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function saveAnswer(i){answers[current]=i;renderNavOnly()}
+function renderNavOnly(){document.getElementById('navgrid').innerHTML=exam.map((_,i)=>`<button class="${i===current?'current':''} ${answers[i]!==null?'done':''}" onclick="goTo(${i})">${i+1}</button>`).join('')}
+function goTo(i){current=i;renderQuestion()}function move(d){goTo(Math.max(0,Math.min(exam.length-1,current+d)))}
+function confirmFinish(){let blank=answers.filter(x=>x===null).length;if(confirm(`¿Finalizar el examen? Te quedan ${blank} preguntas sin responder.`))finishExam(false)}
+function finishExam(timeout){
+ if(finished)return;finished=true;clearInterval(timerId);
+ let correct=0,wrong=0,blank=0;
+ exam.forEach((q,i)=>{if(answers[i]===null)blank++;else {const ok=q.opts[answers[i]].correct;if(ok)correct++;else wrong++;recordAdaptiveAnswer(selectedRA,q,ok);}});
+ const penalty=Math.floor(wrong/3),net=Math.max(0,correct-penalty),score=net/exam.length*10;
+ const record={ra:selectedRA,date:new Date().toISOString(),total:exam.length,correct,wrong,blank,penalty,score:Number(score.toFixed(2)),seconds:Math.round((Date.now()-startedAt)/1000),timeout};
+ const hist=JSON.parse(localStorage.getItem('xmlExamHistory')||'[]');hist.push(record);localStorage.setItem('xmlExamHistory',JSON.stringify(hist));
+ document.getElementById('exam').classList.add('hidden');document.getElementById('result').classList.remove('hidden');
+ document.getElementById('resultSummary').innerHTML=`<div class="stats"><div class="stat"><span class="muted">Nota</span><b>${score.toFixed(2)}/10</b></div><div class="stat"><span class="muted">Correctas</span><b>${correct}</b></div><div class="stat"><span class="muted">Incorrectas</span><b>${wrong}</b></div><div class="stat"><span class="muted">En blanco</span><b>${blank}</b></div><div class="stat"><span class="muted">Penalización</span><b>−${penalty}</b></div></div><p class="feedback ${score>=8?'good':'bad'}">${score>=8?'¡Buen resultado!':'Sigue practicando: revisa especialmente las preguntas falladas.'} ${timeout?'El tiempo se ha agotado.':'Examen finalizado.'} La nota aplica 1 acierto menos por cada 3 fallos, sin penalizar blancos.</p>`;
+ document.getElementById('review').innerHTML=exam.map((q,i)=>{let chosen=answers[i],correctOption=q.opts.find(o=>o.correct),ok=chosen!==null&&q.opts[chosen].correct;return `<div class="review-item"><b>${i+1}. ${esc(q[0])}</b><div class="small">${chosen===null?'<span class="tag">En blanco</span>':ok?'<span class="tag" style="color:#146b3a">Correcta</span>':'<span class="tag" style="color:#a22">Incorrecta</span>'}</div><p class="small">Tu respuesta: ${chosen===null?'Sin responder':esc(q.opts[chosen].text)}<br><b>Respuesta correcta:</b> ${esc(correctOption.text)}</p><div class="answers">${q.opts.map((o,j)=>`<div class="answer" style="${o.correct?'border-color:#16834a;background:#e9f7ef':j===chosen?'border-color:#c73535;background:#fff0f0':''}"><span><b>${String.fromCharCode(65+j)}.</b> ${esc(o.text)} ${o.correct?'✓ Respuesta correcta':j===chosen?'✗ Tu respuesta':' '}</span></div>`).join('')}</div><span class="tag">${esc(q[6])}</span><p class="small muted"><b>Explicación:</b> ${esc(q[7]||('La opción correcta recoge la regla o definición principal de '+q[6]+'.'))}</p></div>`}).join('');
+}
+function backHome(){clearInterval(timerId);['exam','result','statistics','workshop','cheatsheet','anki'].forEach(id=>document.getElementById(id).classList.add('hidden'));document.getElementById('home').classList.remove('hidden')}
+function showStats(){
+ clearInterval(timerId);['home','exam','result','workshop','cheatsheet','anki'].forEach(id=>document.getElementById(id).classList.add('hidden'));document.getElementById('statistics').classList.remove('hidden');
+ const h=JSON.parse(localStorage.getItem('xmlExamHistory')||'[]'),avg=h.length?h.reduce((a,b)=>a+b.score,0)/h.length:0,best=h.length?Math.max(...h.map(x=>x.score)):0;
+ document.getElementById('statCards').innerHTML=`<div class="stat"><span class="muted">Intentos totales</span><b>${h.length}</b></div><div class="stat"><span class="muted">Nota media</span><b>${avg.toFixed(2)}</b></div><div class="stat"><span class="muted">Mejor nota</span><b>${best.toFixed(2)}</b></div><div class="stat"><span class="muted">Aprobados (≥5)</span><b>${h.filter(x=>x.score>=5).length}</b></div>`;
+ document.getElementById('byRA').innerHTML=['RA1','RA4'].map(ra=>{let a=h.filter(x=>x.ra===ra);let av=a.length?a.reduce((s,x)=>s+x.score,0)/a.length:0;return `<div class="stat" style="margin:8px 0"><b>${ra}</b>${a.length} intentos · media ${av.toFixed(2)}/10 · mejor ${a.length?Math.max(...a.map(x=>x.score)).toFixed(2):'--'}</div>`}).join('');
+ const tp=topicPerformance('ALL').filter(x=>x.attempts>0);document.getElementById('topicStats').innerHTML=tp.length?tp.map(x=>`<div class="stat" style="margin:7px 0"><b>${esc(x.ra)} · ${esc(x.topic)}</b>${Math.round(x.rate*100)}% de acierto · ${x.attempts} respuestas · ${x.wrong} fallos</div>`).join(''):'<p class="muted">Aún no hay respuestas registradas por tema.</p>';
+ document.getElementById('history').innerHTML=h.length?`<table><thead><tr><th>Fecha</th><th>RA</th><th>Nota</th><th>Aciertos</th><th>Fallos</th><th>Blancos</th></tr></thead><tbody>${[...h].reverse().map(x=>`<tr><td>${new Date(x.date).toLocaleString('es-ES')}</td><td>${x.ra}</td><td><b>${x.score.toFixed(2)}</b></td><td>${x.correct}</td><td>${x.wrong}</td><td>${x.blank}</td></tr>`).join('')}</tbody></table>`:'<p class="muted">Todavía no hay intentos guardados. Completa un simulacro para empezar a generar estadísticas.</p>';
+}
+
+
+// ===== Sistema de repetición espaciada (inspirado en Leitner/Anki) =====
+const ADAPTIVE_KEY='xmlAdaptiveReviewV1';
+const REVIEW_INTERVALS=[1,2,4,7,14,30];
+let ankiSet=[],ankiIndex=0,ankiCorrect=0,ankiAnsweredCount=0,ankiAnswered=false;
+function loadAdaptive(){
+ try{const raw=JSON.parse(localStorage.getItem(ADAPTIVE_KEY)||'{}');return raw&&raw.cards&&typeof raw.cards==='object'?raw:{version:1,cards:{}}}
+ catch(e){return {version:1,cards:{}}}
+}
+function saveAdaptive(data){localStorage.setItem(ADAPTIVE_KEY,JSON.stringify(data))}
+function questionKey(ra,q){return ra+'::'+q[6]+'::'+q[0]}
+function getPool(scope='ALL',topic='ALL'){
+ const ras=scope==='ALL'?['RA1','RA4']:[scope];
+ return ras.flatMap(ra=>BANK[ra].map(q=>({ra,q,key:questionKey(ra,q)}))).filter(x=>topic==='ALL'||(topic.startsWith('ALL::')?x.q[6]===topic.slice(5):topic===x.ra+'::'+x.q[6]));
+}
+function topicPerformance(scope='ALL'){
+ const pool=getPool(scope),data=loadAdaptive(),groups={};
+ pool.forEach(({ra,q,key})=>{const t=ra+' · '+q[6];if(!groups[t])groups[t]={topic:q[6],ra,attempts:0,correct:0,wrong:0};const s=data.cards[key];if(s){groups[t].attempts+=s.attempts||0;groups[t].correct+=s.correct||0;groups[t].wrong+=s.wrong||0}});
+ return Object.values(groups).map(g=>({...g,rate:g.attempts?g.correct/g.attempts:null})).sort((a,b)=>{if(a.rate===null&&b.rate!==null)return 1;if(b.rate===null&&a.rate!==null)return -1;return (a.rate??1)-(b.rate??1)});
+}
+function cardPriority(item,data,now){
+ const s=data.cards[item.key];
+ const topic=topicPerformance(item.ra).find(x=>x.topic===item.q[6]);
+ const weakness=topic&&topic.rate!==null?1-topic.rate:0.18;
+ if(!s)return 7.5*(1+weakness*2.5);
+ const dueAt=s.dueAt||0,daysLate=Math.max(0,(now-dueAt)/86400000),daysUntil=Math.max(0,(dueAt-now)/86400000);
+ const dueBoost=dueAt<=now?9+Math.min(daysLate,20)*0.25:Math.max(0.35,4/(1+daysUntil));
+ const errorRate=(s.wrong||0)/Math.max(1,s.attempts||0);
+ const weakQuestion=1+errorRate*4+(s.lastCorrect===false?2:0);
+ return dueBoost*weakQuestion*(1+weakness*3.5);
+}
+function weightedSample(pool,count){
+ const data=loadAdaptive(),items=[...pool],out=[],now=Date.now();
+ while(items.length&&out.length<count){let weights=items.map(x=>Math.max(0.01,cardPriority(x,data,now)));let total=weights.reduce((a,b)=>a+b,0),r=Math.random()*total,index=0;for(;index<weights.length-1;index++){r-=weights[index];if(r<=0)break;}out.push(items.splice(index,1)[0]);}
+ return out;
+}
+function recordAdaptiveAnswer(ra,q,isCorrect){
+ const data=loadAdaptive(),key=questionKey(ra,q),old=data.cards[key]||{attempts:0,correct:0,wrong:0,box:0,streak:0};
+ old.attempts=(old.attempts||0)+1;old.lastSeen=Date.now();old.lastCorrect=!!isCorrect;
+ if(isCorrect){old.correct=(old.correct||0)+1;old.streak=(old.streak||0)+1;old.box=Math.min(REVIEW_INTERVALS.length,Math.max(0,old.box||0)+1);old.dueAt=Date.now()+REVIEW_INTERVALS[old.box-1]*86400000;}
+ else{old.wrong=(old.wrong||0)+1;old.streak=0;old.box=0;old.dueAt=Date.now();}
+ data.cards[key]=old;saveAdaptive(data);
+}
+function openAnki(){clearInterval(timerId);['home','exam','result','statistics','workshop','cheatsheet'].forEach(id=>document.getElementById(id).classList.add('hidden'));document.getElementById('anki').classList.remove('hidden');document.getElementById('ankiSession').classList.add('hidden');document.getElementById('ankiDone').classList.add('hidden');refreshAnkiTopics();refreshAnkiDashboard()}
+function refreshAnkiTopics(){
+ const scope=document.getElementById('ankiScope').value,topics=[...new Set(getPool(scope).map(x=>x.q[6]))].sort();
+ const select=document.getElementById('ankiTopic'),old=select.value;
+ select.innerHTML='<option value="ALL">Todos los temas</option>'+topics.map(t=>`<option value="${scope==='ALL'?'ALL':scope}::${esc(t)}">${esc(t)}</option>`).join('');
+ if(old==='ALL'||topics.some(t=>(scope==='ALL'?'ALL':scope)+'::'+t===old))select.value=old;else select.value='ALL';
+ refreshAnkiDashboard();
+}
+function refreshAnkiDashboard(){
+ const scope=document.getElementById('ankiScope').value,pool=getPool(scope),data=loadAdaptive(),now=Date.now();
+ let due=0,newCards=0,mastered=0,attempted=0;
+ pool.forEach(x=>{const s=data.cards[x.key];if(!s){newCards++;return;}attempted++;if((s.dueAt||0)<=now)due++;if((s.box||0)>=4)mastered++;});
+ document.getElementById('ankiOverview').innerHTML=`<div class="stat"><span class="muted">Preguntas disponibles</span><b>${pool.length}</b></div><div class="stat"><span class="muted">Nuevas</span><b>${newCards}</b></div><div class="stat"><span class="muted">Pendientes de repaso</span><b>${due}</b></div><div class="stat"><span class="muted">En aprendizaje</span><b>${attempted}</b></div><div class="stat"><span class="muted">Consolidadas</span><b>${mastered}</b></div>`;
+ const perf=topicPerformance(scope).filter(x=>x.attempts>0).slice(0,6);
+ document.getElementById('ankiWeak').innerHTML=perf.length?perf.map(x=>{let pct=Math.round(x.rate*100);return `<div class="weak-card"><b>${esc(x.ra)} · ${esc(x.topic)}</b><span class="small">${pct}% de acierto · ${x.attempts} respuestas</span><div class="bar"><span style="width:${pct}%"></span></div></div>`}).join(''):'<p class="muted small">Todavía no hay datos por tema. Completa exámenes o sesiones Anki para detectar qué bloques necesitan más atención.</p>';
+}
+function startAnki(){
+ const scope=document.getElementById('ankiScope').value,topic=document.getElementById('ankiTopic').value,n=Number(document.getElementById('ankiCount').value),pool=getPool(scope,topic);
+ if(!pool.length){alert('No hay preguntas para ese filtro.');return;}
+ ankiSet=weightedSample(pool,Math.min(n,pool.length)).map(item=>{const q=item.q,opts=shuffle(q.slice(1,5).map((text,i)=>({text,correct:i===q[5]})));return {...item,opts};});
+ ankiIndex=0;ankiCorrect=0;ankiAnsweredCount=0;ankiAnswered=false;document.getElementById('ankiSession').classList.remove('hidden');document.getElementById('ankiDone').classList.add('hidden');renderAnki();
+}
+function renderAnki(){
+ const item=ankiSet[ankiIndex],q=item.q;ankiAnswered=false;
+ document.getElementById('ankiTag').textContent=item.ra+' · '+q[6];document.getElementById('ankiCounter').textContent=`Pregunta ${ankiIndex+1}/${ankiSet.length}`;document.getElementById('ankiSessionScore').textContent=`Aciertos: ${ankiCorrect}`;document.getElementById('ankiProgress').style.width=((ankiIndex+1)/ankiSet.length*100)+'%';document.getElementById('ankiQuestion').textContent=q[0];document.getElementById('ankiFeedback').innerHTML='';document.getElementById('ankiNext').disabled=true;document.getElementById('ankiNext').textContent=ankiIndex===ankiSet.length-1?'Finalizar repaso':'Siguiente →';
+ document.getElementById('ankiOptions').innerHTML=item.opts.map((o,i)=>`<button class="anki-option" onclick="answerAnki(${i})"><b>${String.fromCharCode(65+i)}.</b> ${esc(o.text)}</button>`).join('');
+}
+function answerAnki(i){
+ if(ankiAnswered)return;ankiAnswered=true;const item=ankiSet[ankiIndex],q=item.q,chosen=item.opts[i],ok=chosen.correct;
+ if(ok)ankiCorrect++;ankiAnsweredCount++;recordAdaptiveAnswer(item.ra,q,ok);
+ document.querySelectorAll('#ankiOptions button').forEach((btn,j)=>{btn.disabled=true;if(item.opts[j].correct)btn.classList.add('correct');else if(j===i)btn.classList.add('wrong');});
+ const correct=item.opts.find(o=>o.correct).text,explanation=q[7]||('Recuerda la regla principal: '+correct+'.');
+ document.getElementById('ankiFeedback').innerHTML=`<div class="feedback ${ok?'good':'bad'}"><b>${ok?'¡Bien!':'Esta se queda pendiente para volver a salir.'}</b><br>${esc(explanation)}<br><br><b>Respuesta correcta:</b> ${esc(correct)}<br><span class="small">${ok?'La próxima revisión se espaciará según tu racha.':'La tarjeta queda marcada como pendiente para próximas sesiones.'}</span></div>`;
+ document.getElementById('ankiSessionScore').textContent=`Aciertos: ${ankiCorrect}`;document.getElementById('ankiNext').disabled=false;
+}
+function nextAnki(){if(!ankiAnswered)return;ankiIndex++;if(ankiIndex>=ankiSet.length){finishAnki();return;}renderAnki();}
+function finishAnki(){
+ document.getElementById('ankiSession').classList.add('hidden');const pct=ankiAnsweredCount?Math.round(ankiCorrect/ankiAnsweredCount*100):0;document.getElementById('ankiDone').classList.remove('hidden');document.getElementById('ankiDone').innerHTML=`<h2>Repaso terminado</h2><div class="stats"><div class="stat"><span class="muted">Aciertos</span><b>${ankiCorrect}/${ankiAnsweredCount}</b></div><div class="stat"><span class="muted">Contestadas</span><b>${ankiAnsweredCount}/${ankiSet.length}</b></div><div class="stat"><span class="muted">Porcentaje</span><b>${pct}%</b></div></div><p>${pct>=85?'Buen trabajo. Las tarjetas acertadas se han programado para revisiones más espaciadas.':'Los fallos quedan priorizados para que reaparezcan pronto. Repite la sesión para consolidarlos.'}</p><button class="primary" onclick="startAnki()">Otra sesión inteligente</button> <button onclick="refreshAnkiDashboard();document.getElementById('ankiDone').classList.add('hidden')">Ver estado de repaso</button>`;refreshAnkiDashboard();
+}
+function endAnki(){if(confirm('¿Terminar la sesión ahora? Se conservarán las respuestas ya corregidas.'))finishAnki();}
+function exportProgress(){
+ const payload={product:'Simulador Lenguajes de Marcas',version:1,exportedAt:new Date().toISOString(),adaptive:loadAdaptive(),history:JSON.parse(localStorage.getItem('xmlExamHistory')||'[]')};
+ const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='progreso-lenguajes-marcas.json';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+}
+function importProgress(file){
+ if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const p=JSON.parse(reader.result);if(p.product!=='Simulador Lenguajes de Marcas'||p.version!==1||!p.adaptive||!p.adaptive.cards||!Array.isArray(p.history))throw new Error('El archivo no tiene el formato esperado.');if(!confirm('Se sustituirán el progreso Anki y el historial de este navegador por los del archivo seleccionado. ¿Continuar?'))return;localStorage.setItem(ADAPTIVE_KEY,JSON.stringify(p.adaptive));localStorage.setItem('xmlExamHistory',JSON.stringify(p.history));refreshAnkiDashboard();alert('Progreso importado correctamente.');}catch(e){alert('No se pudo importar: '+e.message);}};reader.onerror=()=>alert('No se pudo leer el archivo seleccionado.');reader.readAsText(file);
+}
+
+const WORKBANK = [
+["XML","Corrige el anidamiento de etiquetas.","<persona>\n  <nom>Aina</persona>\n</nom>",["<persona><nom>Aina</nom></persona>","<persona><nom>Aina</persona></nom>","<persona><nom>Aina</persona>","<nom><persona>Aina</nom></persona>"],0,"La etiqueta que se abre en último lugar debe cerrarse primero. nom se cierra antes que persona."],
+["XML","¿Qué está mal en el atributo del fragmento?","<persona id=23 pais='ES'>Ana</persona>",["Los valores de atributos deben ir entre comillas. id=23 debe ser id=\"23\".","Los atributos siempre van después del elemento.","XML no admite comillas simples.","Un atributo debe escribirse como elemento hijo."],0,"Los valores de atributos deben delimitarse con comillas simples o dobles. El fragmento corregido es <persona id=\"23\" pais=\"ES\">."],
+["XML","¿Qué opción corrige el documento para que tenga un único elemento raíz?","<nom>Aina</nom>\n<edat>27</edat>",["<persona><nom>Aina</nom><edat>27</edat></persona>","<persona></persona><nom>Aina</nom>","<nom>Aina</nom><persona><edat>27</edat></persona>","No necesita cambios."],0,"Todo documento XML debe tener un único elemento raíz que contenga el resto."],
+["XML","El nombre de etiqueta distingue mayúsculas y minúsculas. ¿Qué cierre corresponde?","<Nom>Laia</nom>",["</Nom>","</NOM>","</nom>","<Nom/>"],0,"El nombre de apertura y cierre debe coincidir exactamente, incluidas mayúsculas y minúsculas."],
+["XML","¿Cómo se representa correctamente el carácter & dentro de texto XML?","<web>Arts & Cultura</web>",["<web>Arts &amp; Cultura</web>","<web>Arts & Cultura</web>","<web>Arts &and; Cultura</web>","<web>Arts &lt; Cultura</web>"],0,"El ampersand debe escaparse como &amp; cuando se utiliza como carácter literal."],
+["XML","¿Qué fragmento representa correctamente un elemento vacío?","",["<foto/>","<foto>","</foto>","<foto><foto/>"],0,"Un elemento vacío puede escribirse como <foto/> o con apertura y cierre consecutivos."],
+["DTD","En DTD, ¿qué operador falta para indicar que primero va nom y después cognom?","<!ELEMENT persona (nom cognom)>",["La coma: (nom, cognom)","La barra vertical: (nom | cognom)","El signo +: (nom+cognom)","El asterisco: (nom*cognom)"],0,"La coma indica secuencia y obliga a respetar el orden indicado."],
+["DTD","El documento debe admitir teléfono O correo, pero no exigir ambos. Corrige el modelo.","<!ELEMENT contacte (telefon, email)>",["<!ELEMENT contacte (telefon | email)>","<!ELEMENT contacte (telefon email)>","<!ELEMENT contacte (telefon & email)>","<!ELEMENT contacte (telefon+email)>"],0,"La barra vertical indica una alternativa: se escoge una opción."],
+["DTD","Se quiere permitir cero o muchos capítulos. ¿Qué declaración es correcta?","<!ELEMENT llibre (capitol)>",["<!ELEMENT llibre (capitol*)>","<!ELEMENT llibre (capitol+)>","<!ELEMENT llibre (capitol?)>","<!ELEMENT llibre (capitol)>"],0,"El asterisco significa cero o más apariciones. + significa una o más; ? cero o una."],
+["DTD","El atributo id debe ser obligatorio y único. ¿Qué declaración corresponde?","<!ATTLIST producte id CDATA #IMPLIED>",["<!ATTLIST producte id ID #REQUIRED>","<!ATTLIST producte id CDATA #FIXED>","<!ATTLIST producte id IDREF #IMPLIED>","<!ATTLIST producte id ID #IMPLIED>"],0,"ID identifica de forma única y #REQUIRED obliga a proporcionar el atributo."],
+["DTD","El atributo descripcio es opcional y no tiene valor predeterminado. ¿Qué palabra clave falta?","<!ATTLIST producte descripcio CDATA ____>",["#IMPLIED","#REQUIRED","#FIXED","#DEFAULT"],0,"#IMPLIED indica atributo opcional sin valor predeterminado."],
+["DTD","¿Qué declaración permite texto mezclado con elementos b e i repetidos?","",["<!ELEMENT text (#PCDATA | b | i)*>","<!ELEMENT text (PCDATA, b, i)>","<!ELEMENT text (#PCDATA, b, i)>","<!ELEMENT text (b | i)>"],0,"El modelo mixto usa #PCDATA junto con alternativas y * para permitir combinaciones repetidas."],
+["DTD","¿Cómo se referencia en el XML una entidad general interna llamada copyright?","",["&copyright;","%copyright;","<copyright>","@copyright"],0,"Las entidades generales se invocan con &nombre;. Las entidades de parámetro se usan dentro del DTD con %nombre;."],
+["DTD","Una referencia debe apuntar a un identificador ID existente. ¿Qué tipo de atributo debe utilizarse?","",["IDREF","ID","CDATA","NMTOKENS"],0,"IDREF guarda una referencia a un ID existente; ID identifica de forma única."],
+["XSD","¿Qué elemento raíz falta en este esquema?","<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">\n  ...\n</xs:schem>",["El cierre correcto es </xs:schema>.","Debe cerrarse con </schema>.","Debe cerrarse con </xs:element>.","No necesita cierre."],0,"Los nombres de apertura y cierre deben coincidir exactamente: xs:schema."],
+["XSD","¿Qué tipo XSD corresponde a un precio con decimales?","<xs:element name=\"preu\" type=\"xs:integer\"/>",["xs:decimal","xs:string","xs:boolean","xs:date"],0,"xs:decimal permite representar valores decimales. xs:integer solo admite enteros."],
+["XSD","El elemento edat debe ser un entero entre 0 y 120, incluyendo ambos límites. ¿Qué facetas son correctas?","<xs:restriction base=\"xs:integer\"> ... </xs:restriction>",["<xs:minInclusive value=\"0\"/><xs:maxInclusive value=\"120\"/>","<xs:minExclusive value=\"0\"/><xs:maxExclusive value=\"120\"/>","<xs:minLength value=\"0\"/><xs:maxLength value=\"120\"/>","<xs:pattern value=\"0-120\"/>"],0,"Inclusive incluye el propio límite. Exclusive lo excluye."],
+["XSD","Se exige exactamente un código de cinco dígitos. ¿Qué restricción encaja?","<xs:restriction base=\"xs:string\"> ... </xs:restriction>",["<xs:pattern value=\"[0-9]{5}\"/>","<xs:minLength value=\"5\"/>","<xs:maxLength value=\"5\"/>","<xs:enumeration value=\"5\"/>"],0,"El patrón [0-9]{5} exige cinco caracteres numéricos. minLength o maxLength por separado no garantizan que sean dígitos."],
+["XSD","Un elemento hijo puede no aparecer o repetirse tantas veces como sea necesario. ¿Qué atributos faltan?","<xs:element name=\"capitol\" type=\"xs:string\" ____/>",["minOccurs=\"0\" maxOccurs=\"unbounded\"","minOccurs=\"1\" maxOccurs=\"1\"","minOccurs=\"1\" maxOccurs=\"0\"","minOccurs=\"0\" maxOccurs=\"1\""],0,"minOccurs=0 lo hace opcional y maxOccurs=unbounded permite repeticiones sin máximo fijado."],
+["XSD","¿Qué modelo exige que aparezcan los hijos en el orden declarado?","",["xs:sequence","xs:choice","xs:all","xs:restriction"],0,"xs:sequence obliga a respetar el orden declarado. choice selecciona alternativa; all permite cualquier orden."],
+["XSD","¿Dónde se declara normalmente un atributo en un tipo complejo?","<xs:complexType>\n  ...\n</xs:complexType>",["Dentro del complexType mediante xs:attribute","Dentro de xs:sequence como xs:element","Fuera de xs:schema","Mediante <!ATTLIST> dentro del XSD"],0,"En XSD, los atributos se declaran con xs:attribute dentro del tipo complejo."],
+["XSD","El atributo ref debe ser obligatorio. ¿Qué valor de use corresponde?","<xs:attribute name=\"ref\" type=\"xs:string\" use=\"____\"/>",["required","optional","implied","fixed"],0,"use=\"required\" obliga a que el atributo aparezca. optional es el comportamiento opcional."],
+["MathML","¿Qué elemento MathML se utiliza para representar un número, como 25?","<math> ... <mn>25</mn> ... </math>",["mn","mi","mo","mrow"],0,"mn representa números. mi representa identificadores o variables; mo representa operadores."],
+["MathML","¿Qué elemento corresponde a una variable como x o y?","",["mi","mn","mo","mfrac"],0,"mi representa identificadores o variables, por ejemplo x, y o a."],
+["MathML","¿Qué elemento debe representar el signo +?","",["mo","mi","mn","msup"],0,"mo representa operadores matemáticos."],
+["MathML","¿Qué elemento necesita dos hijos, numerador y denominador?","",["mfrac","msqrt","mi","mn"],0,"mfrac representa una fracción: primero numerador y después denominador."],
+["MathML","¿Qué elemento representa x elevado a 2?","",["msup","msub","mfrac","msqrt"],0,"msup representa superíndice. Sus hijos son la base y el exponente."],
+["MathML","¿Qué elemento representa una raíz cuadrada?","",["msqrt","mfrac","msub","munderover"],0,"msqrt representa la raíz cuadrada."],
+["MathML","¿Qué orden de hijos tiene mfrac?","",["Primero numerador y después denominador","Primero denominador y después numerador","Primero operador y después número","El orden no importa"],0,"El orden es estructural: primer hijo numerador, segundo hijo denominador."],
+["SVG","¿Qué elemento SVG dibuja una elipse y no un círculo?","",["<ellipse>","<circle>","<rect>","<line>"],0,"ellipse dibuja una elipse con cx, cy, rx y ry."],
+["SVG","¿Qué atributos indican el centro y el radio de un círculo?","<circle ... />",["cx, cy y r","x, y, width y height","x1, y1, x2, y2","rx y ry"],0,"cx y cy indican el centro; r es el radio."],
+["SVG","¿Qué atributo define el color interior de una forma?","<rect x=\"10\" y=\"10\" width=\"80\" height=\"40\" ____=\"orange\"/>",["fill","stroke","viewBox","points"],0,"fill define el relleno; stroke define el contorno."],
+["SVG","¿Qué comando de path mueve el punto actual sin dibujar una línea?","<path d=\"M 10 10 L 80 10 Z\"/>",["M","L","C","Z"],0,"M (moveto) mueve el punto inicial. L dibuja línea, C curva cúbica y Z cierra la trayectoria."],
+["SVG","¿Qué comando cierra una trayectoria path?","",["Z o z","M","L","C"],0,"Z o z cierra la trayectoria volviendo al punto inicial."],
+["SVG","¿Qué atributo define el área del sistema de coordenadas interno?","<svg width=\"500\" height=\"400\" ...>",["viewBox","stroke","fill","cx"],0,"viewBox define el sistema de coordenadas y el área visible del gráfico."],
+["Markdown","¿Qué sintaxis crea un encabezado de nivel 2?","",["## Título","**Título**","- Título","[Título]"],0,"Dos almohadillas crean un encabezado H2."],
+["Markdown","¿Qué sintaxis representa texto en negrita?","",["**texto**","*texto*","`texto`","[texto](url)"],0,"Dos asteriscos o dos guiones bajos suelen representar negrita."],
+["Markdown","¿Qué sintaxis crea un enlace?","",["[Texto](https://ejemplo.com)","<Texto|https://ejemplo.com>","(Texto)[https://ejemplo.com]","{Texto:https://ejemplo.com}"],0,"La sintaxis de enlace usa corchetes para el texto y paréntesis para la URL."],
+["Markdown","¿Qué delimitador se utiliza para código en línea?","",["`código`","**código**","## código","--- código"],0,"Las comillas invertidas delimitan código en línea."],
+["Markdown","¿Qué elemento crea una lista no ordenada?","",["- Elemento","1. Elemento","## Elemento","[ ] Elemento"],0,"Un guion al inicio crea un elemento de lista no ordenada."]
+];
+let workSet=[],workIndex=0,workScore=0,workAnswered=false;
+function openCheatSheet(){clearInterval(timerId);['home','exam','result','statistics','workshop','anki'].forEach(id=>document.getElementById(id).classList.add('hidden'));document.getElementById('cheatsheet').classList.remove('hidden')}
+function openWorkshop(){clearInterval(timerId);['home','exam','result','statistics','cheatsheet','anki'].forEach(id=>document.getElementById(id).classList.add('hidden'));document.getElementById('workshop').classList.remove('hidden');document.getElementById('workArea').classList.add('hidden');document.getElementById('workDone').classList.add('hidden')}
+function startWorkshop(){let topic=document.getElementById('workTopic').value,n=Number(document.getElementById('workCount').value);let pool=topic==='ALL'?WORKBANK:WORKBANK.filter(q=>q[0]===topic);workSet=shuffle(pool).slice(0,Math.min(n,pool.length));workIndex=0;workScore=0;document.getElementById('workArea').classList.remove('hidden');document.getElementById('workDone').classList.add('hidden');renderWorkshop()}
+function renderWorkshop(){let q=workSet[workIndex];workAnswered=false;document.getElementById('workTag').textContent=q[0];document.getElementById('workCounter').textContent=`${workIndex+1}/${workSet.length}`;document.getElementById('workPoints').textContent=`Aciertos: ${workScore}`;document.getElementById('workProgress').style.width=((workIndex+1)/workSet.length*100)+'%';document.getElementById('workPrompt').textContent=q[1];let code=document.getElementById('workCode');code.textContent=q[2]||'Elige el elemento o la regla adecuada.';code.style.display=q[2]?'block':'none';document.getElementById('workFeedback').innerHTML='';document.getElementById('workNext').disabled=true;document.getElementById('workOptions').innerHTML=q[3].map((v,i)=>`<label class="answer"><input type="radio" name="workanswer" value="${i}" onchange="answerWorkshop(${i})"><span><b>${String.fromCharCode(65+i)}.</b> ${escapeHTML(v)}</span></label>`).join('')}
+function escapeHTML(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function answerWorkshop(i){if(workAnswered)return;workAnswered=true;let q=workSet[workIndex],ok=i===q[4];if(ok)workScore++;document.querySelectorAll('#workOptions input').forEach(x=>x.disabled=true);document.getElementById('workFeedback').innerHTML=`<div class="feedback ${ok?'good':'bad'}"><b>${ok?'¡Correcto!':'No exactamente.'}</b><br>${escapeHTML(q[5])}<br><br><b>Respuesta correcta:</b> ${escapeHTML(q[3][q[4]])}</div>`;document.getElementById('workPoints').textContent=`Aciertos: ${workScore}`;document.getElementById('workNext').disabled=false;document.getElementById('workNext').textContent=workIndex===workSet.length-1?'Ver resultado':'Siguiente →'}
+function nextWorkshop(){if(!workAnswered)return;workIndex++;if(workIndex>=workSet.length){document.getElementById('workArea').classList.add('hidden');let pct=Math.round(workScore/workSet.length*100);document.getElementById('workDone').classList.remove('hidden');document.getElementById('workDone').innerHTML=`<h2>Práctica terminada</h2><div class="stats"><div class="stat"><span class="muted">Aciertos</span><b>${workScore}/${workSet.length}</b></div><div class="stat"><span class="muted">Porcentaje</span><b>${pct}%</b></div></div><p>${pct>=80?'Muy bien. Ya tienes una base sólida en este bloque.':'Repasa las explicaciones y vuelve a intentarlo para afianzar la sintaxis.'}</p><button class="primary" onclick="startWorkshop()">Nuevo conjunto aleatorio</button> <button onclick="openWorkshop()">Cambiar bloque</button>`}else renderWorkshop()}
+
+function resetStats(){if(confirm('¿Borrar el historial de exámenes y todo el progreso Anki de este navegador? Esta acción no se puede deshacer.')){localStorage.removeItem('xmlExamHistory');localStorage.removeItem('xmlAdaptiveReviewV1');showStats()}}
+window.addEventListener('DOMContentLoaded',()=>{const el=document.getElementById('bankSizeInfo');if(el)el.textContent=`Banco actual: ${BANK.RA1.length} preguntas RA1 y ${BANK.RA4.length} preguntas RA4 (${BANK.RA1.length+BANK.RA4.length} en total).`;});
+</script>
+</body></html>
